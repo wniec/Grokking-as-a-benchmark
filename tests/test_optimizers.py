@@ -5,6 +5,7 @@ from gaab.optimizers import (
     GRADIENT_BASED,
     OPTIMIZERS,
     OPTIONAL_OPTIMIZERS,
+    SUBSPACE,
     get_optimizer,
     initial_point,
 )
@@ -20,7 +21,12 @@ def test_optimizer_respects_the_budget(name):
     problem = GrokkingProblem(SPEC)
     budget = 250
     get_optimizer(name)(problem, budget, np.random.default_rng(0))
-    assert problem.state.evaluations == budget
+    # Subspace methods advance a whole generation at a time, so they may stop a
+    # little short of the budget -- but never exceed it.
+    if name in SUBSPACE:
+        assert 0 < problem.state.evaluations <= budget
+    else:
+        assert problem.state.evaluations == budget
 
 
 @pytest.mark.parametrize("name", BLACK_BOX)

@@ -10,14 +10,21 @@ import numpy as np
 import ioh
 import pytest
 
-from gaab.optimizers import LARGE_SCALE, OPTIMIZERS, OPTIONAL_OPTIMIZERS, get_optimizer
+from gaab.optimizers import (
+    LARGE_SCALE,
+    OPTIMIZERS,
+    OPTIONAL_OPTIMIZERS,
+    SUBSPACE,
+    get_optimizer,
+)
 
 # The large-scale methods that are always available (no optional dependency).
 LARGE_SCALE_SOLVERS = sorted(LARGE_SCALE - OPTIONAL_OPTIMIZERS)
 # The CMA/MA-ES family among them -- these converge on the sphere within 100 n
-# evaluations. Separable NES is a natural-gradient method that needs more, so it
-# gets its own convergence test below.
-CMA_FAMILY = sorted(set(LARGE_SCALE_SOLVERS) - {"sep_nes"})
+# evaluations. Separable NES is a natural-gradient method that needs more, and
+# the subspace methods optimize a slice at a time, so both are tested apart.
+CMA_FAMILY = sorted(set(LARGE_SCALE_SOLVERS) - {"sep_nes"} - SUBSPACE)
+SUBSPACE_SOLVERS = sorted(SUBSPACE)
 
 
 def quadratic(n, condition=1e6, seed=0, rotate=True):
@@ -88,7 +95,25 @@ def test_registered_and_budget_respecting(name):
     assert name in OPTIMIZERS
     problem = quadratic(32)
     solve(name, problem, 500, seed=0)
-    assert problem.state.evaluations == 500
+    # Covariance-ES methods consume the budget exactly; subspace methods take
+    # whole generations only, so they may stop a little short -- never over.
+    if name in SUBSPACE:
+        assert 0 < problem.state.evaluations <= 500
+    else:
+        assert problem.state.evaluations == 500
+
+
+@pytest.mark.parametrize("name", SUBSPACE_SOLVERS)
+def test_subspace_methods_make_real_progress_on_the_sphere(name):
+    # They optimize a slice at a time, so they are not expected to reach machine
+    # precision -- but they must drive a well-scaled sphere far below its start.
+    n, budget = 48, 6000
+    problem = quadratic(n, condition=1.0, rotate=False)
+    rng = np.random.default_rng(0)
+    x0 = rng.uniform(-4, 4, n)
+    start = problem(x0.tolist())
+    get_optimizer(name)(problem, budget, rng, x0=x0, sigma0=2.0)
+    assert problem.state.current_best.y < 1e-2 * start
 
 
 @pytest.mark.parametrize("name", ["lm_cma_es", "lm_ma_es"])

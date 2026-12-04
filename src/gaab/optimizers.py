@@ -763,6 +763,9 @@ NEVERGRAD_METHODS: dict[str, str] = {
     "ng_diagonal_cma": "DiagonalCMA",
     "ng_rescaled_cma": "RescaledCMA",
     "ng_cma": "CMA",
+    # large-scale diagonal-covariance variants (O(n) per sample):
+    "ng_sdiagonal_cma": "SDiagonalCMA",          # diagonal, zero-start, small init scale
+    "ng_metamodel_diagonal_cma": "MetaModelDiagonalCMA",  # surrogate-assisted diagonal CMA
 }
 
 
@@ -835,6 +838,198 @@ def pycma_es(
     return _finish(f, start)
 
 
+# ---------------------------------------------------------------------------
+# subspace methods: run a full-covariance CMA in a low-dimensional slice of the
+# weight space, so the per-step cost is O(k^2) in the slice dimension k << n
+# rather than O(n^2).  Two slices: a random *linear* embedding (REMBO-style) and
+# axis-aligned coordinate *blocks* (block-coordinate descent).  Both are a bet
+# that the grokking direction lives in a low-dimensional subspace -- the empirical
+# question these optimizers put to the suite.
+# ---------------------------------------------------------------------------
+def _cma_core(evaluate, mean, sigma, rng, max_evals, popsize=None) -> np.ndarray:
+    """(mu/mu_w, lambda)-CMA-ES minimizing a plain callable over R^n.
+
+    Decoupled from the IOH problem interface: ``evaluate(x) -> float`` is called
+    directly (it may raise ``_BudgetedProblem.Exhausted`` to stop everything, in
+    which case this propagates and the outer solver finalizes from the global
+    best).  Returns the best point this core evaluated; stops after whole
+    generations fill ``max_evals``.
+    """
+    mean = np.asarray(mean, dtype=np.float64).copy()
+    n = mean.size
+    best_x, best_f = mean.copy(), np.inf
+    if n == 0 or max_evals < 1:
+        return best_x
+    sigma = float(sigma)
+    lam = int(popsize or 4 + math.floor(3 * math.log(max(n, 2))))
+    lam = max(lam, 4)
+    mu, w, mueff = _cma_weights(n, lam)
+
+    cc = (4.0 + mueff / n) / (n + 4.0 + 2.0 * mueff / n)
+    cs = (mueff + 2.0) / (n + mueff + 5.0)
+    c1 = 2.0 / ((n + 1.3) ** 2 + mueff)
+    cmu = min(1.0 - c1, 2.0 * (mueff - 2.0 + 1.0 / mueff) / ((n + 2.0) ** 2 + mueff))
+    damps = 1.0 + 2.0 * max(0.0, math.sqrt((mueff - 1.0) / (n + 1.0)) - 1.0) + cs
+    chiN = math.sqrt(n) * (1.0 - 1.0 / (4.0 * n) + 1.0 / (21.0 * n * n))
+
+    pc = np.zeros(n)
+    ps = np.zeros(n)
+    B = np.eye(n)
+    D = np.ones(n)
+    C = np.eye(n)
+    invsqrtC = np.eye(n)
+    eigeneval = counteval = used = 0
+
+    while used + lam <= max_evals:
+        z = rng.standard_normal((lam, n))
+        y = (z * D) @ B.T
+        xs = mean + sigma * y
+        fitness = np.array([float(evaluate(x)) for x in xs])
+        used += lam
+        counteval += lam
+
+        j = int(np.argmin(fitness))
+        if fitness[j] < best_f:
+            best_f, best_x = float(fitness[j]), xs[j].copy()
+
+        order = np.argsort(fitness)
+        y_sel = y[order[:mu]]
+        y_w = w @ y_sel
+        mean = mean + sigma * y_w
+        ps = (1 - cs) * ps + math.sqrt(cs * (2 - cs) * mueff) * (invsqrtC @ y_w)
+        hsig = float(
+            np.linalg.norm(ps) / math.sqrt(1 - (1 - cs) ** (2 * counteval / lam))
+            < (1.4 + 2.0 / (n + 1)) * chiN
+        )
+        pc = (1 - cc) * pc + hsig * math.sqrt(cc * (2 - cc) * mueff) * y_w
+        rank_one = np.outer(pc, pc) + (1 - hsig) * cc * (2 - cc) * C
+        rank_mu = (y_sel * w[:, None]).T @ y_sel
+        C = (1 - c1 - cmu) * C + c1 * rank_one + cmu * rank_mu
+        sigma *= math.exp((cs / damps) * (np.linalg.norm(ps) / chiN - 1.0))
+        sigma = float(np.clip(sigma, 1e-16, 1e4))
+        if counteval - eigeneval > lam / (c1 + cmu) / n / 10.0:
+            eigeneval = counteval
+            C = np.triu(C) + np.triu(C, 1).T
+            eigvals, B = np.linalg.eigh(C)
+            eigvals = np.maximum(eigvals, 1e-20)
+            D = np.sqrt(eigvals)
+            invsqrtC = (B / D) @ B.T
+    return best_x
+
+
+def _subspace_dim(n: int, requested: int | None) -> int:
+    if requested is not None:
+        return int(max(1, min(n, requested)))
+    return int(min(n, max(8, round(2.0 * math.sqrt(n)))))
+
+
+def random_subspace_cma(
+    problem,
+    budget: int,
+    rng: np.random.Generator,
+    x0=None,
+    subspace_dim: int | None = None,
+    restart_evals: int | None = None,
+    **kw,
+) -> np.ndarray:
+    """CMA-ES in a random linear subspace, redrawn and recentered (REMBO-style).
+
+    Each round draws an orthonormal ``n x k`` embedding ``A`` (``k`` from
+    :func:`_subspace_dim`), runs a short full-CMA over ``z`` with
+    ``x = center + A z``, then recenters on the best and draws a fresh subspace.
+    Cost is O(k^2) per step, so it scales to large ``n`` while still adapting a
+    full covariance *inside* each slice.
+    """
+    f = _BudgetedProblem(problem, budget)
+    n = problem.meta_data.n_variables
+    center = (
+        initial_point(problem, rng, kw.get("x0_mode", "init"))
+        if x0 is None
+        else np.asarray(x0, float).copy()
+    )
+    k = _subspace_dim(n, subspace_dim)
+    per = int(restart_evals or max(30 * k, 300))
+    sigma = default_sigma0(center)
+
+    try:
+        f(center)
+        while f.remaining > 0:
+            before = f.used
+            A, _ = np.linalg.qr(rng.standard_normal((n, k)))  # orthonormal columns
+            A = A[:, :k]
+            best_z = _cma_core(
+                lambda z: f(center + A @ z),
+                np.zeros(k),
+                sigma,
+                rng,
+                max_evals=min(per, f.remaining),
+            )
+            center = np.clip(center + A @ best_z, f.lb, f.ub)
+            if f.used == before:  # budget tail too small for a full generation
+                break
+    except _BudgetedProblem.Exhausted:
+        pass
+    return _finish(f, center)
+
+
+def block_coordinate_cma(
+    problem,
+    budget: int,
+    rng: np.random.Generator,
+    x0=None,
+    block_size: int | None = None,
+    block_evals: int | None = None,
+    **kw,
+) -> np.ndarray:
+    """Block-coordinate CMA-ES: optimize random axis-aligned coordinate blocks.
+
+    Each sweep shuffles the coordinates, partitions them into blocks of ``b``
+    (from :func:`_subspace_dim`), and runs a short full-CMA on each block with
+    the rest of the vector frozen.  An axis-aligned counterpart to
+    :func:`random_subspace_cma`: also O(b^2) per step, but the subspaces are the
+    coordinate subspaces rather than random linear ones.
+    """
+    f = _BudgetedProblem(problem, budget)
+    n = problem.meta_data.n_variables
+    x = (
+        initial_point(problem, rng, kw.get("x0_mode", "init"))
+        if x0 is None
+        else np.asarray(x0, float).copy()
+    )
+    b = _subspace_dim(n, block_size)
+    per = int(block_evals or max(30 * b, 300))
+
+    try:
+        f(x)
+        while f.remaining > 0:
+            sweep_start = f.used
+            perm = rng.permutation(n)
+            for s in range(0, n, b):
+                if f.remaining <= 0:
+                    break
+                idx = perm[s : s + b]
+                lo, hi = f.lb[idx], f.ub[idx]
+
+                def evaluate(sub, idx=idx, lo=lo, hi=hi):
+                    trial = x.copy()
+                    trial[idx] = np.clip(sub, lo, hi)
+                    return f(trial)
+
+                best = _cma_core(
+                    evaluate,
+                    x[idx].copy(),
+                    default_sigma0(x),
+                    rng,
+                    max_evals=min(per, f.remaining),
+                )
+                x[idx] = np.clip(best, lo, hi)
+            if f.used == sweep_start:  # a whole sweep bought nothing: stop
+                break
+    except _BudgetedProblem.Exhausted:
+        pass
+    return _finish(f, x)
+
+
 #: Name -> solver. Extend this to benchmark your own optimizer.
 OPTIMIZERS: dict[str, Solver] = {
     "random_search": random_search,
@@ -846,6 +1041,8 @@ OPTIMIZERS: dict[str, Solver] = {
     "sep_nes": separable_nes,
     "pso": pso,
     "de": differential_evolution,
+    "random_subspace_cma": random_subspace_cma,
+    "block_coordinate_cma": block_coordinate_cma,
     "pycma_es": pycma_es,
     "adam": adam,
 }
@@ -878,8 +1075,18 @@ GRADIENT_BASED = frozenset({"adam"})
 #: Methods designed for high dimension: limited-memory, diagonal, or diagonal +
 #: rank-one covariance, costing O(n) or O(m n) per sample instead of full
 #: CMA-ES's O(n^2).  Includes the optional Nevergrad large-scale methods.
+#: Methods that optimize a low-dimensional *slice* of the weight space at a
+#: time -- a random linear embedding or an axis-aligned coordinate block -- and
+#: so cost O(k^2) in the slice dimension k << n.  A subset of LARGE_SCALE, but
+#: with a different contract from the covariance-ES family: they do not consume
+#: the budget exactly (whole generations only) and are not meant to drive a
+#: sphere to machine precision, so the behavioural tests treat them apart.
+SUBSPACE = frozenset({"random_subspace_cma", "block_coordinate_cma"})
+
 LARGE_SCALE = frozenset(
-    {"sep_cma_es", "lm_cma_es", "lm_ma_es", "sep_nes"} | set(NEVERGRAD_METHODS)
+    {"sep_cma_es", "lm_cma_es", "lm_ma_es", "sep_nes"}
+    | SUBSPACE
+    | set(NEVERGRAD_METHODS)
 )
 
 #: Optimizers that need an optional third-party package.  ``optional_dependency``

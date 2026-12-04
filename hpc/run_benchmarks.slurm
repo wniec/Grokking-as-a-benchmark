@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=gaab-bench
-#SBATCH --array=0-14                # one array task per algorithm (see `--list`); submit.sh sizes this for you
+#SBATCH --array=0-18                # one array task per algorithm (see `--list`); submit.sh sizes this for you
 #SBATCH --cpus-per-task=16          # each task parallelizes over problems on its node
 #SBATCH --mem=8G
 #SBATCH --time=12:00:00

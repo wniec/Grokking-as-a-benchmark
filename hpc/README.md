@@ -12,6 +12,8 @@ from the BBOB ranking.
 | `../scripts/run_one_algorithm.py` | runs **one** optimizer on gaab and/or BBOB (the array-task unit; runnable on its own) |
 | `run_benchmarks.slurm` | Slurm **array** job — one task per algorithm, `--benchmark both` |
 | `run_benchmarks_test.slurm` | 3-algorithm smoke test (tiny budget) |
+| `run_benchmarks_ares.slurm` | Ares (PLGrid) **array** job — roster on the **robust** suite, `gaab` only |
+| `submit_ares.sh` | Ares submit helper — sizes the array, sets the grant, queues aggregation after |
 | `submit.sh` | submit helper — `sbatch` on a cluster, or a local loop off-cluster |
 | `../scripts/aggregate_hpc.py` | stitches all per-algorithm files → leaderboard + gaab-vs-BBOB rank correlation |
 
@@ -32,6 +34,30 @@ sbatch hpc/run_benchmarks.slurm             # or: bash hpc/submit.sh
 python scripts/aggregate_hpc.py --hpc-dir results/hpc
 ```
 
+## On Ares: the roster on the robust suite
+
+To compare every optimizer on the **robust** grokking suite
+(`suites/grokking_v1_robust.json`, 243 specs / 415 instances) on the PLGrid Ares
+CPU cluster — using `uv` for the environment and the optional optimizers
+(`ng_*` via nevergrad, `pycma_es` via cma):
+
+```bash
+# smoke test (3 methods, tiny budget) then the full roster:
+GRANT=plgat2026-cpu bash hpc/submit_ares.sh --test
+GRANT=plgat2026-cpu bash hpc/submit_ares.sh
+
+# the helper queues aggregation after the array; or run it by hand once done:
+uv run python scripts/aggregate_hpc.py --hpc-dir results/hpc_robust
+```
+
+`submit_ares.sh` sizes the Slurm array to the roster, submits with your grant,
+and queues an `afterok`-dependent aggregation job, so
+`results/hpc_robust/comparison.csv` (the leaderboard) appears automatically.
+Knobs — `BUDGET` (default 60000), `REPS` (default 5), `SUITE`, `EXTRAS` — are
+environment variables on both the helper and the `.slurm`. The run is pure CPU,
+so it uses the standard `plgrid` partition (no GPU). `gaab`-only: no `--instances`
+flag is passed, so each spec is run on exactly its surviving instances.
+
 ## Before you submit
 
 Edit the two `#SBATCH` headers and the environment block in the `.slurm` files
@@ -44,7 +70,7 @@ for your cluster:
   parallelize over problems (`--jobs "$SLURM_CPUS_PER_TASK"` is passed through);
   tune `--mem` and `--time` to your queue.
 - **Array size.** `run_benchmarks.slurm` builds its algorithm list from
-  `python scripts/run_one_algorithm.py --list` (currently 15 methods, including
+  `python scripts/run_one_algorithm.py --list` (currently 19 methods, including
   the optional Nevergrad ones), and `bash hpc/submit.sh` sets `--array=0-<N-1>`
   to match automatically. If you `sbatch` by hand, size the array yourself:
   `sbatch --array=0-$(($(python scripts/run_one_algorithm.py --list | wc -l)-1)) hpc/run_benchmarks.slurm`.
