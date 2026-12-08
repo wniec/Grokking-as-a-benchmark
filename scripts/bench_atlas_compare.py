@@ -66,10 +66,42 @@ def gaab_problems(suite_path: str, sample: int):
     return probs
 
 
+def mnist_problems(sample: int):
+    """Stratified MNIST-MLP problems (a non-grokking NN-training suite)."""
+    if sample <= 0:
+        return []
+    from gaab import mnist_bench
+
+    specs = sorted(mnist_bench.default_specs(),
+                   key=lambda s: (s.n_classes, s.hidden_dim, s.activation, s.reg_strength))
+    if sample < len(specs):
+        idx = np.linspace(0, len(specs) - 1, sample).round().astype(int)
+        specs = [specs[i] for i in dict.fromkeys(idx)]
+    return [mnist_bench.to_problem(s, 1, "mnist") for s in specs]
+
+
+def cornn_problems(sample: int):
+    """Stratified CORNN-style regression problems (paper's suite; 41-dim)."""
+    if sample <= 0:
+        return []
+    from gaab import cornn_bench
+
+    specs = sorted(cornn_bench.default_specs(), key=lambda s: (s.function, s.activation))
+    if sample < len(specs):
+        idx = np.linspace(0, len(specs) - 1, sample).round().astype(int)
+        specs = [specs[i] for i in dict.fromkeys(idx)]
+    return [cornn_bench.to_problem(s, 1, "cornn") for s in specs]
+
+
 def bbob_problems(fids, dims, instances):
     from bench_atlas.benchmarks import bbob
 
-    return bbob(functions=list(fids), dimensions=list(dims), instances=list(instances))
+    # bench_atlas.bbob always builds all 24 functions; select by id if asked.
+    probs = bbob(dimensions=list(dims), instances=list(instances))
+    if fids:
+        keep = set(fids)
+        probs = [p for p in probs if p.id.function in keep]
+    return probs
 
 
 # --------------------------------------------------------------------------- #
@@ -186,13 +218,17 @@ def ela_separation(ela: pd.DataFrame):
     X = (X - X.mean(0)) / X.std(0)  # standardize
     per_prob_std = per_prob[["suite", "problem"]].copy()
     suites = per_prob["suite"].to_numpy()
-    centroids = {s: X[suites == s].mean(0) for s in np.unique(suites)}
-    dist = None
-    if {"gaab"} <= set(centroids) and len(centroids) >= 2:
-        others = [s for s in centroids if s != "gaab"]
-        dist = {s: float(np.linalg.norm(centroids["gaab"] - centroids[s]))
-                for s in others}
-    return per_prob_std, dist, good
+    names = sorted(np.unique(suites))
+    centroids = {s: X[suites == s].mean(0) for s in names}
+    # within-suite spread: mean member->centroid distance (the paper's "narrow range")
+    spread = {s: float(np.mean([np.linalg.norm(x - centroids[s])
+                                for x in X[suites == s]])) for s in names}
+    # all pairwise centroid distances, in sd
+    pairwise = {}
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            pairwise[(a, b)] = float(np.linalg.norm(centroids[a] - centroids[b]))
+    return per_prob_std, pairwise, good, spread
 
 
 # --------------------------------------------------------------------------- #
@@ -202,6 +238,10 @@ def main():
     ap.add_argument("--gaab-suite", default="suites/grokking_v1_robust.json")
     ap.add_argument("--gaab-sample", type=int, default=8,
                     help="stratified # of GaaB specs (one instance each)")
+    ap.add_argument("--mnist-sample", type=int, default=0,
+                    help="stratified # of MNIST-MLP specs (non-grokking NN suite; 0=off)")
+    ap.add_argument("--cornn-sample", type=int, default=0,
+                    help="stratified # of CORNN regression specs (the paper's suite; 0=off)")
     ap.add_argument("--bbob-fids", type=int, nargs="+", default=[1, 8, 15, 21])
     ap.add_argument("--bbob-dims", type=int, nargs="+", default=[40])
     ap.add_argument("--bbob-instances", type=int, nargs="+", default=[1])
@@ -209,11 +249,19 @@ def main():
                     help="ELA Sobol points per dimension (bench-atlas default 250)")
     ap.add_argument("--budget-per-dim", type=int, default=50,
                     help="portfolio evals per dimension (bench-atlas default 1000)")
-    ap.add_argument("--reps", type=int, default=2)
+    ap.add_argument("--reps", type=int, default=2,
+                    help="portfolio replicates per (problem, optimizer)")
+    ap.add_argument("--ela-reps", type=int, default=None,
+                    help="ELA replicates per problem (default = --reps; 1 is plenty, "
+                         "ELA is a stable fingerprint and slow at high dimension)")
     ap.add_argument("--optimizers", nargs="+",
                     default=["CMAstd", "LBFGSB", "RPowell", "TwoPointsDE", "RealSpacePSO"])
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--jobs", type=int, default=1)
+    ap.add_argument("--jobs", type=int, default=1,
+                    help="parallel workers for the portfolio (memory-light)")
+    ap.add_argument("--ela-jobs", type=int, default=None,
+                    help="parallel workers for ELA (memory-HEAVY, O(n^2); "
+                         "default = --jobs, but keep this small on high-dim suites)")
     ap.add_argument("--no-ela", action="store_true")
     ap.add_argument("--out", default="results/bench_atlas")
     args = ap.parse_args()
@@ -223,10 +271,16 @@ def main():
 
     print("Building problems ...")
     g = gaab_problems(args.gaab_suite, args.gaab_sample)
+    m = mnist_problems(args.mnist_sample)
+    c = cornn_problems(args.cornn_sample)
     b = bbob_problems(args.bbob_fids, args.bbob_dims, args.bbob_instances)
-    problems = g + b
-    print(f"  GaaB: {len(g)} problems (d={sorted({p.dimension for p in g})})")
-    print(f"  BBOB: {len(b)} problems (d={sorted({p.dimension for p in b})})")
+    problems = g + m + c + b
+    print(f"  GaaB:  {len(g)} problems (d={sorted({p.dimension for p in g})})")
+    if m:
+        print(f"  MNIST: {len(m)} problems (d={sorted({p.dimension for p in m})})")
+    if c:
+        print(f"  CORNN: {len(c)} problems (d={sorted({p.dimension for p in c})})")
+    print(f"  BBOB:  {len(b)} problems (d={sorted({p.dimension for p in b})})")
 
     budget_col = f"aocc_{args.budget_per_dim}d"
 
@@ -237,8 +291,10 @@ def main():
 
     ela = pd.DataFrame()
     if not args.no_ela:
-        print(f"ELA ({args.ela_points} pts/dim x {args.reps} reps) ...")
-        ela = run_ela(problems, args.reps, args.ela_points, args.seed, args.jobs)
+        ela_jobs = args.ela_jobs if args.ela_jobs is not None else args.jobs
+        ela_reps = args.ela_reps if args.ela_reps is not None else args.reps
+        print(f"ELA ({args.ela_points} pts/dim x {ela_reps} reps, {ela_jobs} workers) ...")
+        ela = run_ela(problems, ela_reps, args.ela_points, args.seed, ela_jobs)
         ela.to_csv(out / "ela.csv", index=False)
 
     print(f"Portfolio ({len(args.optimizers)} opt x {args.reps} reps, "
@@ -304,21 +360,22 @@ def report(args, ela, aocc, timing, budget_col, out, seconds):
 
     # 2. ELA separation (non-redundancy)
     if not ela.empty:
-        _, dist, used = ela_separation(ela)
+        _, pairwise, used, spread = ela_separation(ela)
         say(f"[2] NON-REDUNDANCY  (ELA feature space, {len(used)} usable features)")
-        if dist:
-            for s, d in dist.items():
-                say(f"    centroid distance GaaB <-> {s}: {d:.2f} sd")
-            say("    -> large distance = GaaB occupies landscape BBOB does not cover")
-        else:
-            say("    (need both suites with finite ELA features to compare)")
+        say("    pairwise centroid distances (sd):")
+        for (a, b), d in sorted(pairwise.items()):
+            say(f"      {a:6s} <-> {b:6s} : {d:.2f}")
+        say("    within-suite spread (mean member->centroid, sd):")
+        for s, v in sorted(spread.items()):
+            say(f"      {s:6s} : {v:.2f}")
+        say("    -> large between-suite distance = distinct landscape; "
+            "small within-suite spread = narrow / homogeneous suite")
         say()
 
     # 3. cost
-    say("[3] COST  (seconds per evaluation)")
+    say("[3] COST  (microseconds per evaluation)")
     for suite, sub in timing.groupby("suite"):
-        col = "seconds_per_evaluation" if "seconds_per_evaluation" in sub else sub.columns[-1]
-        say(f"    {suite:6s}  median={sub[col].median():.2e}s  "
+        say(f"    {suite:6s}  median={sub['time_us'].median():.2f} us/eval  "
             f"(d median={int(sub['dimension'].median())})")
     say()
     say(f"written to {out}/")

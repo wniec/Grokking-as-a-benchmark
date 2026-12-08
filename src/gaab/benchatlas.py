@@ -108,14 +108,13 @@ class _GaabTestAccuracy(_SpecCallable):
     be applied directly to a stored best-so-far curve.
     """
 
-    def __init__(self, spec: ProblemSpec, instance: int) -> None:
-        super().__init__(spec, instance)
-        self.lb = float(spec.lb)
-        self.ub = float(spec.ub)
-
     def __call__(self, u: np.ndarray) -> np.ndarray:
         obj = self._ensure()
-        x = self.lb + np.asarray(u, dtype=float) * (self.ub - self.lb)
+        # Derive the box from the (always-pickled) spec rather than storing lb/ub
+        # as separate attributes: the base _SpecCallable.__setstate__ only restores
+        # spec/instance, so extra attributes would be lost when sent to a worker.
+        lb, ub = float(self.spec.lb), float(self.spec.ub)
+        x = lb + np.asarray(u, dtype=float) * (ub - lb)
         return np.array([float(obj.metrics(row).test_accuracy) for row in x], dtype=float)
 
 

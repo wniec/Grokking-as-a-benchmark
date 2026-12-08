@@ -42,21 +42,19 @@ src/gaab/
   plots.py       the figures
   cli.py         `python -m gaab.cli screen | run | analyze | suite | optimizers`
 scripts/
-  screen_suite.py     curate the suite
-  run_benchmark.py    run the whole family on given optimizers  -> CSVs
-  analyze_results.py  tables + figures
-  validate_optimizers.py  sanity-check the solvers on BBOB functions
-  reg_sweep.py        regularization -> grokking-strength study
-  trainfrac_sweep.py  train/test split -> grokking study (per-p optima)
+  # suite construction (produces suites/*.json)
+  screen_suite.py     screen the candidate family -> curated suite
   curate_suite.py     stratified-subsample a screened suite
-  landscape_analysis.py  plateaus / saddles / local optima on one problem (figures)
-  landscape_sweep.py     the same diagnostics across the whole suite (population stats)
-  ela_features.py        ELA features across the suite + BBOB (feature-space comparison)
-  trajectory_dim.py      intrinsic dimension of the descent trajectory (PCA of iterates)
-  run_one_algorithm.py  run ONE optimizer on gaab and/or BBOB (HPC array unit)
-  aggregate_hpc.py    combine per-algorithm HPC results + gaab-vs-BBOB ranking
-hpc/                  Slurm array job (all optimizers x both benchmarks), see hpc/README.md
-suites/grokking_v1.json   the shipped curated suite
+  globalmin_gate.py   gate on the global-minimum criterion
+  refine_suite.py     robustness + consistency filter -> the robust suite
+  # benchmark characterization -- data generation (on HPC, via bench-atlas)
+  bench_atlas_compare.py         ELA + optimizer portfolio + timing over all suites
+  bench_atlas_generalization.py  re-score the GaaB portfolio by generalization
+  # local analysis of downloaded data -- ONE command drives the rest
+  analyze.py          run ALL analysis on downloaded HPC data (+ local probes)
+  plot_bench_atlas.py / analyze_three_suites.py / landscape_probes.py   (its pieces)
+hpc/generate_data.slurm   the single HPC data generator, see hpc/README.md
+suites/grokking_v1_robust.json   the shipped robust suite
 ```
 
 ## Install
@@ -68,11 +66,24 @@ uv pip install -e ".[cma]"   # optional: the reference `cma` package
 
 ## Run the benchmark
 
-One script runs the whole family on a given optimizer and stores results as CSV:
+The CLI runs optimizers on a curated suite and stores results as CSV:
 
 ```bash
-python scripts/run_benchmark.py --optimizer lm_cma_es
-python scripts/run_benchmark.py --plots --jobs 10   # the full experiment roster
+python -m gaab.cli run --optimizer lm_cma_es
+python -m gaab.cli run --plots --jobs 10   # the full experiment roster
+python -m gaab.cli analyze results/<dir>   # tables + figures from the CSVs
+```
+
+For the benchmark-*characterization* study (GaaB vs MNIST / CORNN / BBOB in
+landscape-feature and optimizer-performance space): generate the data on a
+cluster with the single runner, download it, and run all analysis locally with
+one command (reads the CSVs; no bench-atlas needed on your machine):
+
+```bash
+# on the cluster (see hpc/README.md for the one-time bench-atlas setup):
+sbatch --export=ALL,OUT_DIR=results/atlas hpc/generate_data.slurm
+# then, locally, after downloading results/atlas:
+uv run --extra analysis python scripts/analyze.py --results results/atlas
 ```
 
 With no `--optimizer`, the run uses the **experiment roster** — `adam`,
@@ -148,7 +159,7 @@ The self-contained methods are implementations, not wrappers, so they are
 checked against the functions whose answers are known:
 
 ```bash
-python scripts/validate_optimizers.py --dimensions 128 512
+uv run --extra dev pytest tests/test_large_scale.py
 ```
 
 It runs the solvers on IOHexperimenter's BBOB functions and asserts the
@@ -398,7 +409,7 @@ def my_solver(problem, budget, rng, x0=None, **kw):
 OPTIMIZERS["my_solver"] = my_solver
 ```
 
-then `python scripts/run_benchmark.py --optimizer my_solver`. Solvers see only
+then `python -m gaab.cli run --optimizer my_solver`. Solvers see only
 `problem(x)`, `problem.bounds` and `problem.meta_data`; the one exception is the
 `adam` reference, which uses the analytic gradients on purpose and is reported
 separately as the ceiling black-box methods are measured against.
