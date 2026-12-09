@@ -6,7 +6,8 @@ One command for the whole study.  Point it at the directory you downloaded from
 generalization.csv) and it produces every figure and headline number:
 
   from the downloaded data (no bench-atlas needed -- just reads CSVs):
-    * <results>/suite_landscape.png            ELA map + feature violins, all suites
+    * <results>/suite_landscape.png            ELA map, distance from GaaB of every
+                                               suite and control, dimension check
     * <results>/bench_atlas_verdict.png        ELA map + optimizer discrimination
     * <results>/generalization_vs_objective.png  obj vs generalization AOCC on GaaB
 
@@ -50,8 +51,18 @@ def main():
         help="skip the local landscape-probe experiment (minima/plateaus)",
     )
     ap.add_argument("--quick", action="store_true", help="fast, lower-resolution landscape probe")
-    ap.add_argument("--gaab-sample", type=int, default=12)
-    ap.add_argument("--mnist-sample", type=int, default=12)
+    ap.add_argument(
+        "--gaab-sample",
+        type=int,
+        default=12,
+        help="GaaB problems in the landscape probe; every other suite is matched to them",
+    )
+    ap.add_argument("--control-sample", type=int, default=6, help="problems per control suite")
+    ap.add_argument(
+        "--no-controls",
+        action="store_true",
+        help="probe the main suites only (no controls, no other grokking tasks)",
+    )
     args = ap.parse_args()
 
     r = Path(args.results)
@@ -61,20 +72,28 @@ def main():
     outputs = []
 
     # 1-2) figures straight from the downloaded CSVs
-    if run("analyze_three_suites.py", "--results", r):
+    if run("analyze_suites.py", "--results", r):
         outputs.append(r / "suite_landscape.png")
     if run("plot_bench_atlas.py", "--results", r):
         outputs += [r / "bench_atlas_verdict.png", r / "generalization_vs_objective.png"]
 
-    # 3) local, from-scratch landscape probes (multistart minima + plateaus)
+    # 3) local, from-scratch landscape probes (multistart minima + plateaus), on
+    #    every differentiable suite, dimension-matched to the GaaB sample
+    from gaab.comparison import CONTROL_SUITES, DIFFERENTIABLE, GROKKING_TASKS, MAIN_SUITES
+
+    probe_suites = [s for s in MAIN_SUITES if s in DIFFERENTIABLE]
+    if not args.no_controls:
+        probe_suites += list(CONTROL_SUITES) + list(GROKKING_TASKS)
     if not args.no_probes:
         restarts, steps = (12, 400) if args.quick else (40, 1500)
         if run(
             "landscape_probes.py",
             "--gaab-sample",
             args.gaab_sample,
-            "--mnist-sample",
-            args.mnist_sample,
+            "--control-sample",
+            args.control_sample,
+            "--suites",
+            *probe_suites,
             "--restarts",
             restarts,
             "--steps",

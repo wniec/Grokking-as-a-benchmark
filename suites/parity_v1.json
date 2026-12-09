@@ -1,0 +1,1394 @@
+{
+ "task": "sparse_parity",
+ "specs": [
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 8,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h8_tanh_reg0.001_m80_tf0.5",
+   "instances": [
+    1,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 9,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h9_tanh_reg0.001_m80_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 10,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h10_tanh_reg0.001_m80_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 11,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h11_tanh_reg0.001_m80_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 12,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h12_tanh_reg0.001_m80_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 13,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h13_tanh_reg0.001_m80_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 14,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h14_tanh_reg0.001_m80_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 15,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h15_tanh_reg0.001_m80_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 8,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h8_tanh_reg0.001_m160_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 9,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h9_tanh_reg0.001_m160_tf0.5",
+   "instances": [
+    1,
+    2
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 10,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h10_tanh_reg0.001_m160_tf0.5",
+   "instances": [
+    1,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 11,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h11_tanh_reg0.001_m160_tf0.5",
+   "instances": [
+    1,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 12,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h12_tanh_reg0.001_m160_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 13,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h13_tanh_reg0.001_m160_tf0.5",
+   "instances": [
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 14,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h14_tanh_reg0.001_m160_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 15,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h15_tanh_reg0.001_m160_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 8,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h8_tanh_reg0.1_m80_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 9,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h9_tanh_reg0.1_m80_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 10,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h10_tanh_reg0.1_m80_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 11,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h11_tanh_reg0.1_m80_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 12,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h12_tanh_reg0.1_m80_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 13,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h13_tanh_reg0.1_m80_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 14,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h14_tanh_reg0.1_m80_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 15,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h15_tanh_reg0.1_m80_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 8,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h8_tanh_reg0.1_m160_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 9,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h9_tanh_reg0.1_m160_tf0.5",
+   "instances": [
+    1,
+    2
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 10,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h10_tanh_reg0.1_m160_tf0.5",
+   "instances": [
+    1,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 11,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h11_tanh_reg0.1_m160_tf0.5",
+   "instances": [
+    1,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 12,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h12_tanh_reg0.1_m160_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 13,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h13_tanh_reg0.1_m160_tf0.5",
+   "instances": [
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 14,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h14_tanh_reg0.1_m160_tf0.5",
+   "instances": [
+    1,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 15,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h15_tanh_reg0.1_m160_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 10,
+   "activation": "relu",
+   "reg_strength": 0.001,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h10_relu_reg0.001_m160_tf0.5",
+   "instances": [
+    2
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 11,
+   "activation": "relu",
+   "reg_strength": 0.001,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h11_relu_reg0.001_m160_tf0.5",
+   "instances": [
+    2
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 12,
+   "activation": "relu",
+   "reg_strength": 0.001,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h12_relu_reg0.001_m160_tf0.5",
+   "instances": [
+    2
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 15,
+   "activation": "relu",
+   "reg_strength": 0.001,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h15_relu_reg0.001_m160_tf0.5",
+   "instances": [
+    1,
+    2
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 10,
+   "activation": "relu",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h10_relu_reg0.1_m160_tf0.5",
+   "instances": [
+    2
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 11,
+   "activation": "relu",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h11_relu_reg0.1_m160_tf0.5",
+   "instances": [
+    2
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 12,
+   "activation": "relu",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h12_relu_reg0.1_m160_tf0.5",
+   "instances": [
+    2
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 13,
+   "activation": "relu",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h13_relu_reg0.1_m160_tf0.5",
+   "instances": [
+    2
+   ]
+  },
+  {
+   "n_bits": 10,
+   "k": 3,
+   "hidden_dim": 15,
+   "activation": "relu",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n10_k3_h15_relu_reg0.1_m160_tf0.5",
+   "instances": [
+    1
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 7,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h7_tanh_reg0.001_m80_tf0.5",
+   "instances": [
+    2
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 8,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h8_tanh_reg0.001_m80_tf0.5",
+   "instances": [
+    2
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 9,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h9_tanh_reg0.001_m80_tf0.5",
+   "instances": [
+    2
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 10,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h10_tanh_reg0.001_m80_tf0.5",
+   "instances": [
+    2
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 11,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h11_tanh_reg0.001_m80_tf0.5",
+   "instances": [
+    2
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 12,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h12_tanh_reg0.001_m80_tf0.5",
+   "instances": [
+    1,
+    2
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 13,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h13_tanh_reg0.001_m80_tf0.5",
+   "instances": [
+    1,
+    2
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 7,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h7_tanh_reg0.001_m160_tf0.5",
+   "instances": [
+    1,
+    3
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 8,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h8_tanh_reg0.001_m160_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 9,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h9_tanh_reg0.001_m160_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 10,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h10_tanh_reg0.001_m160_tf0.5",
+   "instances": [
+    1,
+    3
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 11,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h11_tanh_reg0.001_m160_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 12,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h12_tanh_reg0.001_m160_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 13,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h13_tanh_reg0.001_m160_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 7,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h7_tanh_reg0.1_m80_tf0.5",
+   "instances": [
+    2
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 8,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h8_tanh_reg0.1_m80_tf0.5",
+   "instances": [
+    2
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 9,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h9_tanh_reg0.1_m80_tf0.5",
+   "instances": [
+    2
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 10,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h10_tanh_reg0.1_m80_tf0.5",
+   "instances": [
+    2
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 11,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h11_tanh_reg0.1_m80_tf0.5",
+   "instances": [
+    2
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 12,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h12_tanh_reg0.1_m80_tf0.5",
+   "instances": [
+    2
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 13,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h13_tanh_reg0.1_m80_tf0.5",
+   "instances": [
+    2
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 7,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h7_tanh_reg0.1_m160_tf0.5",
+   "instances": [
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 8,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h8_tanh_reg0.1_m160_tf0.5",
+   "instances": [
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 9,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h9_tanh_reg0.1_m160_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 10,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h10_tanh_reg0.1_m160_tf0.5",
+   "instances": [
+    1,
+    3
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 11,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h11_tanh_reg0.1_m160_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 12,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h12_tanh_reg0.1_m160_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 13,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h13_tanh_reg0.1_m160_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 12,
+   "k": 3,
+   "hidden_dim": 8,
+   "activation": "relu",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n12_k3_h8_relu_reg0.1_m160_tf0.5",
+   "instances": [
+    3
+   ]
+  },
+  {
+   "n_bits": 14,
+   "k": 3,
+   "hidden_dim": 8,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n14_k3_h8_tanh_reg0.001_m80_tf0.5",
+   "instances": [
+    1
+   ]
+  },
+  {
+   "n_bits": 14,
+   "k": 3,
+   "hidden_dim": 6,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n14_k3_h6_tanh_reg0.001_m160_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 14,
+   "k": 3,
+   "hidden_dim": 7,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n14_k3_h7_tanh_reg0.001_m160_tf0.5",
+   "instances": [
+    1,
+    3
+   ]
+  },
+  {
+   "n_bits": 14,
+   "k": 3,
+   "hidden_dim": 8,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n14_k3_h8_tanh_reg0.001_m160_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 14,
+   "k": 3,
+   "hidden_dim": 9,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n14_k3_h9_tanh_reg0.001_m160_tf0.5",
+   "instances": [
+    1,
+    2
+   ]
+  },
+  {
+   "n_bits": 14,
+   "k": 3,
+   "hidden_dim": 10,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n14_k3_h10_tanh_reg0.001_m160_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 14,
+   "k": 3,
+   "hidden_dim": 11,
+   "activation": "tanh",
+   "reg_strength": 0.001,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n14_k3_h11_tanh_reg0.001_m160_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 14,
+   "k": 3,
+   "hidden_dim": 7,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n14_k3_h7_tanh_reg0.1_m80_tf0.5",
+   "instances": [
+    1
+   ]
+  },
+  {
+   "n_bits": 14,
+   "k": 3,
+   "hidden_dim": 8,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n14_k3_h8_tanh_reg0.1_m80_tf0.5",
+   "instances": [
+    1
+   ]
+  },
+  {
+   "n_bits": 14,
+   "k": 3,
+   "hidden_dim": 10,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 80,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n14_k3_h10_tanh_reg0.1_m80_tf0.5",
+   "instances": [
+    1
+   ]
+  },
+  {
+   "n_bits": 14,
+   "k": 3,
+   "hidden_dim": 6,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n14_k3_h6_tanh_reg0.1_m160_tf0.5",
+   "instances": [
+    1,
+    2
+   ]
+  },
+  {
+   "n_bits": 14,
+   "k": 3,
+   "hidden_dim": 7,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n14_k3_h7_tanh_reg0.1_m160_tf0.5",
+   "instances": [
+    1,
+    2
+   ]
+  },
+  {
+   "n_bits": 14,
+   "k": 3,
+   "hidden_dim": 8,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n14_k3_h8_tanh_reg0.1_m160_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 14,
+   "k": 3,
+   "hidden_dim": 9,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n14_k3_h9_tanh_reg0.1_m160_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 14,
+   "k": 3,
+   "hidden_dim": 10,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n14_k3_h10_tanh_reg0.1_m160_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "n_bits": 14,
+   "k": 3,
+   "hidden_dim": 11,
+   "activation": "tanh",
+   "reg_strength": 0.1,
+   "n_points": 160,
+   "train_frac": 0.5,
+   "lb": -2.0,
+   "ub": 2.0,
+   "name": "PAR_n14_k3_h11_tanh_reg0.1_m160_tf0.5",
+   "instances": [
+    1,
+    2,
+    3
+   ]
+  }
+ ]
+}

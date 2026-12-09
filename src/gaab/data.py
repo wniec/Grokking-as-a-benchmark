@@ -16,10 +16,28 @@ from dataclasses import dataclass
 
 import numpy as np
 
+#: Seed offset of the ``rand`` table; fixed so every process sees the same labels.
+_RANDOM_TABLE_SEED = 0x6A61
+
+
+def _random_table(a: np.ndarray, b: np.ndarray, p: int) -> np.ndarray:
+    """Labels from a fixed random ``p x p`` lookup table -- a *control*, not a task.
+
+    Same inputs, label alphabet and train/test split as the real ops, but there
+    is no rule to recover, so a held-out pair is unpredictable (test accuracy
+    ~ 1/p at best) and the only way to fit is to memorize.  The table depends on
+    ``p`` alone, so instances differ only in which pairs are held out, as for
+    ``add``.
+    """
+    table = np.random.default_rng(_RANDOM_TABLE_SEED + p).integers(0, p, size=(p, p))
+    return table[a, b]
+
+
 OPS = {
     "add": lambda a, b, p: (a + b) % p,
     "sub": lambda a, b, p: (a - b) % p,
     "mul": lambda a, b, p: (a * b) % p,
+    "rand": _random_table,
 }
 
 #: Primes small enough that the induced search space stays tractable for

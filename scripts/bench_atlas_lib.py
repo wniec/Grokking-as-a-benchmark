@@ -53,57 +53,28 @@ def pmap(fn, jobs_list, jobs):
     return Parallel(n_jobs=jobs, backend="loky")(delayed(fn)(*a) for a in jobs_list)
 
 
-def gaab_problems(suite_path: str, sample: int):
-    from gaab import benchatlas
-    from gaab.problem import GrokkingSuite
+def comparison_problems(entries):
+    """``bench_atlas`` problems for comparison entries, in order.
 
-    suite = GrokkingSuite.load(suite_path)
-    chosen = stratified_specs(suite, sample)
-    probs = []
-    for spec in chosen:
-        instance = suite.instances_for(spec)[0]
-        probs.append(benchatlas.to_problem(spec, instance, suite_name="gaab"))
-    return probs
-
-
-def mnist_problems(sample: int):
-    """Stratified MNIST-MLP problems (a non-grokking NN-training suite)."""
-    if sample <= 0:
-        return []
-    from gaab import mnist_bench
-
-    specs = sorted(
-        mnist_bench.default_specs(),
-        key=lambda s: (s.n_classes, s.hidden_dim, s.activation, s.reg_strength),
-    )
-    if sample < len(specs):
-        idx = np.linspace(0, len(specs) - 1, sample).round().astype(int)
-        specs = [specs[i] for i in dict.fromkeys(idx)]
-    return [mnist_bench.to_problem(s, 1, "mnist") for s in specs]
-
-
-def cornn_problems(sample: int):
-    """Stratified CORNN-style regression problems (paper's suite; 41-dim)."""
-    if sample <= 0:
-        return []
-    from gaab import cornn_bench
-
-    specs = sorted(cornn_bench.default_specs(), key=lambda s: (s.function, s.activation))
-    if sample < len(specs):
-        idx = np.linspace(0, len(specs) - 1, sample).round().astype(int)
-        specs = [specs[i] for i in dict.fromkeys(idx)]
-    return [cornn_bench.to_problem(s, 1, "cornn") for s in specs]
-
-
-def bbob_problems(fids, dims, instances):
+    BBOB problems are built per (dimension, instance) -- ``bench_atlas.bbob``
+    always makes all 24 functions -- and the entry's function id is picked out.
+    """
     from bench_atlas.benchmarks import bbob
 
-    # bench_atlas.bbob always builds all 24 functions; select by id if asked.
-    probs = bbob(dimensions=list(dims), instances=list(instances))
-    if fids:
-        keep = set(fids)
-        probs = [p for p in probs if p.id.function in keep]
-    return probs
+    from gaab.comparison import entry_problem
+
+    bbob_sets: dict[tuple[int, int], dict] = {}
+    problems = []
+    for e in entries:
+        if e.family != "bbob":
+            problems.append(entry_problem(e))
+            continue
+        key = (e.target_dim, e.instance)
+        if key not in bbob_sets:
+            built = bbob(dimensions=[e.target_dim], instances=[e.instance])
+            bbob_sets[key] = {p.id.function: p for p in built}
+        problems.append(bbob_sets[key][e.fid])
+    return problems
 
 
 def _id_columns(problem, replicate, global_seed, seed):
@@ -164,6 +135,9 @@ def run_timing(problems, global_seed):
     rows = []
     for p in problems:
         seed = seed_for(global_seed, "timing", str(p.id))
+        # Warm up first: the NN suites build their dataset lazily on the first call,
+        # which would otherwise be billed as evaluation cost to them and not to BBOB.
+        p(np.full((1, p.dimension), 0.5))
         feats = timing_features(p, seed)
         rows.append(
             {"problem": str(p.id), "suite": p.id.suite, "dimension": p.id.dimension, **feats}

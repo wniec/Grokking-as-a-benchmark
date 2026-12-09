@@ -1,23 +1,29 @@
 #!/usr/bin/env python
-"""Measure the GaaB grokking suite with ``bench-atlas``, next to BBOB.
+"""Measure the GaaB grokking suite with ``bench-atlas``, next to NN suites and BBOB.
 
 `bench-atlas <https://github.com/helix-agh/bench-atlas>`_ is a tool for judging a
 *novel* continuous black-box benchmark: it runs the same battery of analyses --
 ELA landscape features, an optimizer portfolio scored by normalized AOCC, and
-evaluation cost -- over any ``list[bench_atlas.problems.Problem]``.  GaaB already
-adapts its problems to that type (:mod:`gaab.benchatlas`), so this script scores
-the grokking suite and BBOB *in the same space* and answers three questions a
-new benchmark has to answer:
+evaluation cost -- over any ``list[bench_atlas.problems.Problem]``.  This script
+scores the grokking suite, the other NN-training suites (MNIST-MLP, CORNN, small
+tabular classifiers, teacher-student) and BBOB *in the same space*, plus control
+suites that change one thing about GaaB or an NN suite (see
+:mod:`gaab.comparison`), and answers three questions a new benchmark has to answer:
 
-1. **Is it non-redundant?**  Do GaaB's ELA features land somewhere BBOB does not,
-   or is grokking just a reparametrization of a function BBOB already has?
+1. **Is it non-redundant?**  Do GaaB's ELA features land somewhere the other
+   suites do not -- and is that grokking, or just the architecture/activation?
 2. **Does it discriminate?**  Does the 5-optimizer portfolio spread out on GaaB
    (per-problem AOCC range) the way a useful benchmark must?
 3. **What does it cost?**  Wall-clock per evaluation, the price of using it.
 
+**Dimension-matched.**  ELA features, AOCC and cost all depend on the dimension,
+so every suite is built at the GaaB sample's dimensions: one partner per GaaB
+problem, within 3% of its dimension (BBOB and the GaaB controls: exactly).
+
 The sizes are all flags, so the same script runs a quick local pilot and the
 full Ares job.  Outputs (one folder):
 
+    <out>/problems.csv one row per problem: suite, dimension, matched target, variant
     <out>/ela.csv      one row per (problem, replicate): f_med + all ELA features
     <out>/runs.pkl     one row per (problem, optimizer, replicate): best-so-far curve
     <out>/aocc.csv     normalized AOCC per run (bench_atlas.aocc.aocc_table)
@@ -26,7 +32,7 @@ full Ares job.  Outputs (one folder):
 
 Run (pilot):
     uv run --python 3.12 python scripts/bench_atlas_compare.py \
-        --gaab-sample 8 --bbob-fids 1 8 15 21 --bbob-dims 40 \
+        --gaab-sample 8 --suites gaab mnist cornn bbob \
         --ela-points 30 --budget-per-dim 50 --reps 2 --out results/bench_atlas_pilot
 """
 
@@ -38,16 +44,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from bench_atlas_lib import (
-    bbob_problems,
-    cornn_problems,
-    gaab_problems,
-    mnist_problems,
-    run_ela,
-    run_portfolio,
-    run_timing,
-)
-from bench_atlas_report import report
+from bench_atlas_lib import comparison_problems, run_ela, run_portfolio, run_timing
+from bench_atlas_report import dimension_table, report
+from gaab.comparison import ALL_SUITES, MAIN_SUITES, build_comparison
 
 
 def main():
@@ -59,20 +58,34 @@ def main():
         "--gaab-sample", type=int, default=8, help="stratified # of GaaB specs (one instance each)"
     )
     ap.add_argument(
-        "--mnist-sample",
-        type=int,
-        default=0,
-        help="stratified # of MNIST-MLP specs (non-grokking NN suite; 0=off)",
+        "--suites",
+        nargs="+",
+        default=list(MAIN_SUITES),
+        choices=ALL_SUITES,
+        help="suites to compare, controls included (see gaab.comparison)",
     )
     ap.add_argument(
-        "--cornn-sample",
+        "--sample",
         type=int,
-        default=0,
-        help="stratified # of CORNN regression specs (the paper's suite; 0=off)",
+        default=None,
+        help="problems per main suite, each paired to a GaaB dimension (default: --gaab-sample)",
     )
-    ap.add_argument("--bbob-fids", type=int, nargs="+", default=[1, 8, 15, 21])
-    ap.add_argument("--bbob-dims", type=int, nargs="+", default=[40])
-    ap.add_argument("--bbob-instances", type=int, nargs="+", default=[1])
+    ap.add_argument(
+        "--control-sample",
+        type=int,
+        default=None,
+        help="problems per control suite / other grokking task (default: --gaab-sample)",
+    )
+    ap.add_argument(
+        "--reference-suite",
+        default="suites/grokking_v1.json",
+        help="screened suite whose rejected candidates make up gaab-rejects",
+    )
+    ap.add_argument(
+        "--parity-suite",
+        default="suites/parity_v1.json",
+        help="screened sparse-parity problems (scripts/screen_parity.py)",
+    )
     ap.add_argument(
         "--ela-points",
         type=int,
@@ -118,18 +131,20 @@ def main():
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    print("Building problems ...")
-    g = gaab_problems(args.gaab_suite, args.gaab_sample)
-    m = mnist_problems(args.mnist_sample)
-    c = cornn_problems(args.cornn_sample)
-    b = bbob_problems(args.bbob_fids, args.bbob_dims, args.bbob_instances)
-    problems = g + m + c + b
-    print(f"  GaaB:  {len(g)} problems (d={sorted({p.dimension for p in g})})")
-    if m:
-        print(f"  MNIST: {len(m)} problems (d={sorted({p.dimension for p in m})})")
-    if c:
-        print(f"  CORNN: {len(c)} problems (d={sorted({p.dimension for p in c})})")
-    print(f"  BBOB:  {len(b)} problems (d={sorted({p.dimension for p in b})})")
+    print("Building dimension-matched problems ...")
+    entries = build_comparison(
+        args.gaab_suite,
+        args.gaab_sample,
+        suites=args.suites,
+        sample=args.sample,
+        control_sample=args.control_sample,
+        reference_suite=args.reference_suite,
+        parity_suite=args.parity_suite,
+    )
+    manifest = pd.DataFrame([e.row() for e in entries])
+    manifest.to_csv(out / "problems.csv", index=False)
+    print(dimension_table(manifest).to_string())
+    problems = comparison_problems(entries)
 
     budget_col = f"aocc_{args.budget_per_dim}d"
 
@@ -172,7 +187,7 @@ def main():
     )
     aocc.to_csv(out / "aocc.csv", index=False)
 
-    report(args, ela, aocc, timing, budget_col, out, time.time() - t0)
+    report(args, ela, aocc, timing, budget_col, out, time.time() - t0, manifest)
 
 
 def _fallback_ela(runs, points_per_dim):

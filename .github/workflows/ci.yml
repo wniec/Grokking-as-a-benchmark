@@ -33,7 +33,8 @@ jobs:
           enable-cache: true
       # Python comes from .python-version (3.11): the lock pins numpy 1.24.4,
       # which has no wheels for 3.12+.
+      # `analysis` brings scikit-learn, which the comparison-suite tests need.
       - name: Install
-        run: uv sync --locked --extra dev
+        run: uv sync --locked --extra dev --extra analysis
       - name: Pytest
         run: uv run pytest -o addopts="" -ra

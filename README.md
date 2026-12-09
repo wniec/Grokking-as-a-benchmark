@@ -45,20 +45,26 @@ src/gaab/
   plots/         the figures (style.py, curves.py, summary.py)
   cli.py         `python -m gaab.cli screen | run | analyze | suite | optimizers`
   commands.py    the subcommand implementations behind cli.py
-  cornn_bench.py / cornn_functions.py / mnist_bench.py   comparison suites
+  comparison/    the dimension-matched cross-suite comparison (suites, controls, tasks)
+  dim_matching.py  pairing every suite to the GaaB dimensions
+  mlp_bench.py   shared one-hidden-layer MLP objective for the NN comparison suites
+  mnist_bench.py / tabular_bench.py / cornn_bench.py / teacher_bench.py   those suites
+  parity_bench.py  sparse parity, a second grokking task (screened like GaaB)
 scripts/
   # suite construction (produces suites/*.json)
   screen_suite.py     screen the candidate family -> curated suite
   curate_suite.py     stratified-subsample a screened suite
   globalmin_gate.py   gate on the global-minimum criterion
   refine_suite.py     robustness + consistency filter -> the robust suite
+  screen_op_variants.py  the robust suite under a - b / a * b, kept where it still groks
+  screen_parity.py    screen sparse-parity problems -> suites/parity_v1.json
   # benchmark characterization -- data generation (on HPC, via bench-atlas)
   bench_atlas_compare.py         ELA + optimizer portfolio + timing over all suites
   bench_atlas_generalization.py  re-score the GaaB portfolio by generalization
   # local analysis of downloaded data -- ONE command drives the rest
   analyze.py          run ALL analysis on downloaded HPC data (+ local probes)
-  plot_bench_atlas.py / analyze_three_suites.py / landscape_probes.py   (its pieces)
-  bench_atlas_lib.py / bench_atlas_report.py / figstyle.py / ...   helpers they import
+  plot_bench_atlas.py / analyze_suites.py / landscape_probes.py   (its pieces)
+  bench_atlas_lib.py / bench_atlas_report.py / ela_space.py / figstyle.py / ...   helpers
 hpc/generate_data.slurm   the single HPC data generator, see hpc/README.md
 suites/grokking_v1_robust.json   the shipped robust suite
 ```
@@ -89,10 +95,23 @@ python -m gaab.cli run --plots --jobs 10   # the full experiment roster
 python -m gaab.cli analyze results/<dir>   # tables + figures from the CSVs
 ```
 
-For the benchmark-*characterization* study (GaaB vs MNIST / CORNN / BBOB in
+For the benchmark-*characterization* study (GaaB vs the other NN-training suites
+-- MNIST-MLP, tabular MLPs, CORNN, teacher-student -- and BBOB, in
 landscape-feature and optimizer-performance space): generate the data on a
 cluster with the single runner, download it, and run all analysis locally with
-one command (reads the CSVs; no bench-atlas needed on your machine):
+one command (reads the CSVs; no bench-atlas needed on your machine).
+
+The comparison is **dimension-matched**: ELA features, AOCC and cost all depend
+on the dimension, so every suite gets one problem per sampled GaaB problem, within
+3% of its dimension (BBOB and the GaaB controls: exactly), and distances are also
+reported with the `log(dimension)` trend removed. **Controls** each change one
+thing, to tell grokking apart from its setting: GaaB with ReLU/Tanh instead of
+`quad`, GaaB on random labels, the candidates the grokking screen rejected, and
+each NN suite with GaaB's `quad` activation. **Other grokking tasks** ask whether
+GaaB's signature is grokking's or modular addition's: the GaaB problems on `a - b`
+and `a * b` (`suites/grokking_v1_robust_{sub,mul}.json`) and sparse parity
+(`suites/parity_v1.json`), each screened with the same reference run as GaaB and
+kept only where they grok (`src/gaab/comparison/`).
 
 ```bash
 # on the cluster (see hpc/README.md for the one-time bench-atlas setup):

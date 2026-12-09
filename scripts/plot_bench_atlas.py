@@ -29,7 +29,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 from bench_atlas_gen_figure import figure_generalization  # noqa: E402
 from bench_atlas_lib import ELA_META  # noqa: E402
-from figstyle import CAT, TXT, TXT2, despine  # noqa: E402
+from figstyle import SUITE_COLORS, SUITE_MARKERS, TXT, TXT2, despine  # noqa: E402
 
 
 def _ela_pca(ela: pd.DataFrame):
@@ -42,21 +42,26 @@ def _ela_pca(ela: pd.DataFrame):
     pc = (Xs - Xs.mean(0)) @ Vt[:2].T
     var = (S**2 / np.sum(S**2))[:2] * 100
     pp = pp.assign(pc1=pc[:, 0], pc2=pc[:, 1])
-    pp["grp"] = pp.apply(lambda r: "GaaB" if r.suite == "gaab" else f"BBOB d={r.dimension}", axis=1)
-    return pp, var
+    pp["grp"] = np.where(pp["suite"] == "gaab", "GaaB", "BBOB")
+    return pp, var, Xs
 
 
 def figure_verdict(results: Path, out: Path):
-    # This is the GaaB-vs-BBOB verdict; other suites (MNIST/CORNN) go in
-    # analyze_three_suites.py, so restrict to gaab+bbob here.
+    # This is the GaaB-vs-BBOB verdict; the other suites and controls go in
+    # analyze_suites.py, so restrict to gaab+bbob here.
     ela = pd.read_csv(results / "ela.csv")
     ela = ela[ela["suite"].isin(["gaab", "bbob"])]
     aocc = pd.read_csv(results / "aocc.csv")
     aocc = aocc[aocc["suite"].isin(["gaab", "bbob"])]
-    pp, var = _ela_pca(ela)
+    pp, var, Xs = _ela_pca(ela)
 
-    col = {"GaaB": CAT[0], "BBOB d=40": CAT[3], "BBOB d=160": "#ec4647"}
-    mark = {"GaaB": "o", "BBOB d=40": "^", "BBOB d=160": "s"}
+    # BBOB is dimension-matched to GaaB (see gaab.comparison), so it is one group.
+    col = {"GaaB": SUITE_COLORS["gaab"], "BBOB": SUITE_COLORS["bbob"]}
+    mark = {"GaaB": SUITE_MARKERS["gaab"], "BBOB": SUITE_MARKERS["bbob"]}
+    grp = pp["grp"].to_numpy()
+    spread = {
+        g: float(np.mean(np.linalg.norm(Xs[grp == g] - Xs[grp == g].mean(0), axis=1))) for g in col
+    }
 
     bcol = [c for c in aocc.columns if c.startswith("aocc_")][0]
     per = aocc.groupby(["suite", "problem", "optimizer"])[bcol].mean().reset_index()
@@ -70,19 +75,19 @@ def figure_verdict(results: Path, out: Path):
         1, 2, figsize=(13.5, 5.8), gridspec_kw={"width_ratios": [1.5, 1]}
     )
 
-    for grp in ["BBOB d=40", "BBOB d=160", "GaaB"]:
-        sub = pp[pp.grp == grp]
+    for g in ["BBOB", "GaaB"]:
+        sub = pp[pp.grp == g]
         axP.scatter(
             sub.pc1,
             sub.pc2,
-            c=col[grp],
-            marker=mark[grp],
+            c=col[g],
+            marker=mark[g],
             s=46,
             alpha=0.8,
             edgecolors="white",
             linewidths=0.6,
             zorder=3,
-            label=grp,
+            label=g,
         )
     axP.set_xlabel(f"PC1 ({var[0]:.0f}% of ELA variance)", color=TXT)
     axP.set_ylabel(f"PC2 ({var[1]:.0f}%)", color=TXT)
@@ -97,7 +102,8 @@ def figure_verdict(results: Path, out: Path):
     despine(axP)
     g = pp[pp.grp == "GaaB"]
     axP.annotate(
-        "48 grokking problems:\ndistinct, tight cluster\n(spread 1.1 sd vs BBOB 3.6-4.6)",
+        f"{(grp == 'GaaB').sum()} grokking problems\n"
+        f"(spread {spread['GaaB']:.1f} sd vs BBOB {spread['BBOB']:.1f})",
         xy=(g.pc1.mean(), g.pc2.mean()),
         xytext=(0.03, 0.06),
         textcoords="axes fraction",
@@ -119,7 +125,7 @@ def figure_verdict(results: Path, out: Path):
         boxprops=dict(edgecolor=TXT2),
     )
     for patch, s in zip(bp["boxes"], order):
-        patch.set_facecolor(CAT[0] if s == "gaab" else CAT[3])
+        patch.set_facecolor(SUITE_COLORS[s])
         patch.set_alpha(0.55)
     for i, s in enumerate(order, 1):
         arr = rng[rng.suite == s]["range"].values

@@ -18,11 +18,15 @@ suites; the weight box is derived from the spec at call time.
 
 from __future__ import annotations
 
-import hashlib
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from functools import lru_cache
+from typing import TYPE_CHECKING
 
 import numpy as np
+
+from gaab import mlp_bench
+from gaab.cornn_functions import FUNCTIONS
+from gaab.mlp_bench import MLP, SplitData, mlp_dim, name_id
 
 if TYPE_CHECKING:
     from bench_atlas.problems import Problem
@@ -30,10 +34,6 @@ if TYPE_CHECKING:
 __all__ = ["CornnSpec", "FUNCTIONS", "to_problem", "suite", "default_specs", "generalization_probe"]
 
 
-from gaab.cornn_functions import FUNCTIONS
-
-
-# --------------------------------------------------------------------------- #
 @dataclass(frozen=True)
 class CornnSpec:
     """One CORNN regression instance: fit ``function`` with a 2->h->1 MLP."""
@@ -49,7 +49,7 @@ class CornnSpec:
 
     @property
     def n_variables(self) -> int:
-        return 2 * self.hidden_dim + self.hidden_dim + self.hidden_dim + 1  # 2->h->1
+        return mlp_dim(2, self.hidden_dim, 1)
 
     @property
     def name(self) -> str:
@@ -57,136 +57,38 @@ class CornnSpec:
 
     @property
     def stable_id(self) -> int:
-        return int(hashlib.sha1(self.name.encode()).hexdigest()[:8], 16)
+        return name_id(self.name)
+
+    def build(self, instance: int) -> MLP:
+        return MLP(
+            _dataset(self.function, self.n_points, self.train_frac, int(instance)),
+            hidden_dim=self.hidden_dim,
+            n_out=1,
+            activation=self.activation,
+            task="regression",
+            reg_strength=self.reg_strength,
+        )
 
 
-def _dataset(spec: CornnSpec, instance: int):
-    lo, hi, f = FUNCTIONS[spec.function]
-    rng = np.random.default_rng(int(instance))
-    X = lo + rng.random((spec.n_points, 2)) * (hi - lo)
+@lru_cache(maxsize=64)
+def _dataset(function: str, n_points: int, train_frac: float, instance: int) -> SplitData:
+    lo, hi, f = FUNCTIONS[function]
+    rng = np.random.default_rng(instance)
+    X = lo + rng.random((n_points, 2)) * (hi - lo)
     y = np.asarray(f(X), float)
     y = (y - y.mean()) / (y.std() + 1e-12)  # standardize targets (as the paper does)
     Xs = (X - (lo + hi) / 2) / ((hi - lo) / 2)  # inputs -> [-1,1]^2
-    n_tr = int(round(spec.train_frac * spec.n_points))
-    return Xs[:n_tr], y[:n_tr], Xs[n_tr:], y[n_tr:]
-
-
-class _CornnObjective:
-    def __init__(self, spec: CornnSpec, instance: int) -> None:
-        self.spec = spec
-        self.instance = int(instance)
-        self._data: Any = None
-
-    def __getstate__(self):
-        return {"spec": self.spec, "instance": self.instance}
-
-    def __setstate__(self, state):
-        self.spec, self.instance, self._data = state["spec"], state["instance"], None
-
-    def _ensure(self):
-        if self._data is None:
-            self._data = _dataset(self.spec, self.instance)
-        return self._data
-
-    def _unpack(self, theta):
-        h = self.spec.hidden_dim
-        i = 0
-        W1 = theta[i : i + 2 * h].reshape(2, h)
-        i += 2 * h
-        b1 = theta[i : i + h]
-        i += h
-        W2 = theta[i : i + h].reshape(h, 1)
-        i += h
-        b2 = theta[i : i + 1]
-        return W1, b1, W2, b2
-
-    def _pred(self, X, theta):
-        W1, b1, W2, b2 = self._unpack(theta)
-        pre = X @ W1 + b1
-        hid = np.maximum(pre, 0.0) if self.spec.activation == "relu" else np.tanh(pre)
-        return (hid @ W2 + b2).ravel(), pre, hid
-
-    def __call__(self, theta) -> float:
-        Xtr, ytr, _, _ = self._ensure()
-        pred, _, _ = self._pred(Xtr, np.asarray(theta, float))
-        mse = float(np.mean((pred - ytr) ** 2))
-        if self.spec.reg_strength:
-            mse += self.spec.reg_strength * float(np.mean(np.asarray(theta, float) ** 2))
-        return mse
-
-    def loss_and_grad(self, theta):
-        Xtr, ytr, _, _ = self._ensure()
-        theta = np.asarray(theta, float)
-        W1, b1, W2, b2 = self._unpack(theta)
-        pred, pre, hid = self._pred(Xtr, theta)
-        n = len(ytr)
-        resid = pred - ytr
-        mse = float(np.mean(resid**2))
-        dpred = (2.0 / n * resid)[:, None]  # (n,1)
-        dW2 = hid.T @ dpred  # (h,1)
-        db2 = dpred.sum(0)
-        dhid = dpred @ W2.T  # (n,h)
-        relu = self.spec.activation == "relu"
-        dpre = dhid * ((pre > 0.0) if relu else (1.0 - hid * hid))
-        dW1 = Xtr.T @ dpre  # (2,h)
-        db1 = dpre.sum(0)
-        grad = np.concatenate([dW1.ravel(), db1, dW2.ravel(), db2])
-        if self.spec.reg_strength:
-            mse += self.spec.reg_strength * float(np.mean(theta**2))
-            grad = grad + (2.0 * self.spec.reg_strength / theta.size) * theta
-        return mse, grad
-
-    def test_r2(self, theta) -> float:
-        _, _, Xte, yte = self._ensure()
-        if len(Xte) == 0:
-            return float("nan")
-        pred, _, _ = self._pred(Xte, np.asarray(theta, float))
-        ss_res = float(np.sum((pred - yte) ** 2))
-        ss_tot = float(np.sum((yte - yte.mean()) ** 2)) + 1e-12
-        return 1.0 - ss_res / ss_tot
-
-
-class _VecObjective:
-    def __init__(self, spec, instance):
-        self.obj = _CornnObjective(spec, instance)
-
-    def __call__(self, x):
-        x = np.asarray(x, float)
-        return np.array([self.obj(row) for row in x], float)
-
-
-class _TestR2:
-    """``(n, d)`` points on ``[0,1]^d`` -> test R^2 (generalization), higher better."""
-
-    def __init__(self, spec, instance):
-        self.obj = _CornnObjective(spec, instance)
-
-    def __call__(self, u):
-        s = self.obj.spec
-        x = s.lb + np.asarray(u, float) * (s.ub - s.lb)
-        return np.array([self.obj.test_r2(row) for row in x], float)
+    n_tr = int(round(train_frac * n_points))
+    return SplitData(Xs[:n_tr], y[:n_tr], Xs[n_tr:], y[n_tr:])
 
 
 def to_problem(spec: CornnSpec, instance: int = 1, suite_name: str = "cornn") -> Problem:
-    from bench_atlas.problems import ProblemId, from_function
-
-    pid = ProblemId(
-        suite=suite_name,
-        function=int(spec.stable_id),
-        instance=int(instance),
-        dimension=int(spec.n_variables),
-    )
-    return from_function(
-        _VecObjective(spec, instance),
-        id=pid,
-        lb=spec.lb,
-        ub=spec.ub,
-        name=f"{spec.name}_i{int(instance)}",
-    )
+    return mlp_bench.to_problem(spec, instance, suite_name)
 
 
-def generalization_probe(spec: CornnSpec, instance: int = 1) -> _TestR2:
-    return _TestR2(spec, instance)
+def generalization_probe(spec: CornnSpec, instance: int = 1):
+    """``[0,1]^d -> test R^2`` (generalization), higher is better."""
+    return mlp_bench.generalization_probe(spec, instance)
 
 
 def default_specs() -> list[CornnSpec]:

@@ -1,12 +1,13 @@
 #!/usr/bin/env python
-"""Direct landscape probes: local minima and plateaus, GaaB vs MNIST-MLP.
+"""Direct landscape probes: local minima and plateaus across the differentiable suites.
 
 Rather than infer landscape properties through ELA proxies (as the paper does),
-measure them head-on on the two NN-training suites, which are differentiable:
+measure them head-on on every NN-training suite (GaaB, MNIST-MLP, CORNN, tabular,
+teacher-student) and on the controls, which are all differentiable:
 
 * LOCAL MINIMA -- from K random restarts, run Adam to a stationary point; record
-  the final objective and the held-out test accuracy there.  Report, per problem,
-  the number of distinct minima (distinct (loss, test-accuracy) outcomes) and the
+  the final objective and the held-out generalization there.  Report, per problem,
+  the number of distinct minima (distinct (loss, generalization) outcomes) and the
   mean / spread of their generalization.  Grokking should show a WIDE spread
   (memorizing vs generalizing basins); a plain classifier should not.
 
@@ -15,86 +16,61 @@ measure them head-on on the two NN-training suites, which are differentiable:
   each found minimum, the fraction of small random perturbations that keep f within
   that threshold of the minimum.  Higher = flatter / more plateaus.
 
-GaaB and MNIST use the same objective f=CE+reg*mean(theta^2) and the same probes,
-so differences are the task, not the setup.  Runs locally (no bench-atlas).
+Fair by construction: the problems come from :func:`gaab.comparison.build_comparison`,
+so every suite sits at the GaaB sample's dimensions, and every probe uses the same
+restarts, steps, box and step sizes.  Generalization is reported *above chance*,
+``(g - chance) / (1 - chance)`` -- 0 = a trivial predictor (accuracy 1/classes,
+or R^2 = 0), 1 = perfect -- since chance accuracy ranges from 1/p on GaaB to 1/2 on
+a binary tabular task.  The score is floored at -1: test R^2 is unbounded below
+(a badly extrapolating regressor can score -80) while below-chance accuracy never
+goes under -1/(classes-1), so the floor keeps both on one scale.  Runs locally
+(no bench-atlas).
 
-    python scripts/landscape_probes.py --gaab-sample 10 --mnist-sample 10 \
-        --restarts 50 --steps 800 --out results/landscape
+    python scripts/landscape_probes.py --gaab-sample 10 --restarts 50 --steps 800 \
+        --out results/landscape
 """
 
 from __future__ import annotations
 
 import argparse
-import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, "src")
-
-
 from landscape_probes_plot import plot_landscape  # noqa: E402
 
 
 # --------------------------------------------------------------------------- #
-# Problem wrappers: a uniform (f, loss_and_grad, test_acc, lb, ub, n) interface
+# Problem wrappers: a uniform (f, loss_and_grad, generalization, lb, ub, n) interface
 # --------------------------------------------------------------------------- #
 class _Probe:
-    def __init__(self, name, suite, dim, f, lg, test_acc, lb, ub):
+    def __init__(self, name, suite, dim, f, lg, gen, lb, ub):
         self.name, self.suite, self.dim = name, suite, dim
-        self.f, self.lg, self.test_acc = f, lg, test_acc
+        self.f, self.lg, self.gen = f, lg, gen
         self.lb, self.ub = lb, ub
 
 
-def gaab_probes(sample):
-    from gaab import benchatlas
-    from gaab.problem import GrokkingSuite
+def comparison_probes(suites, gaab_suite, gaab_sample, control_sample):
+    """One probe per dimension-matched comparison problem (see gaab.comparison)."""
+    from gaab.comparison import build_comparison, entry_objective
 
-    suite = GrokkingSuite.load("suites/grokking_v1_robust.json")
-    specs = sorted(suite.specs, key=lambda s: (s.p, s.reg_strength))
-    idx = np.linspace(0, len(specs) - 1, sample).round().astype(int)
-    out = []
-    for i in dict.fromkeys(idx):
-        spec = specs[i]
-        inst = suite.instances_for(spec)[0]
-        obj = benchatlas._build_objective(spec, inst)  # plain GrokkingObjective
-        out.append(
-            _Probe(
-                spec.name,
-                "gaab",
-                spec.n_variables,
-                f=lambda t, o=obj: float(o(t)),
-                lg=lambda t, o=obj: o.loss_and_grad(t),
-                test_acc=lambda t, o=obj: float(o.metrics(t).test_accuracy),
-                lb=spec.lb,
-                ub=spec.ub,
-            )
-        )
-    return out
-
-
-def mnist_probes(sample):
-    from gaab.mnist_bench import _MnistObjective, default_specs
-
-    specs = sorted(
-        default_specs(), key=lambda s: (s.n_classes, s.hidden_dim, s.activation, s.reg_strength)
+    entries = build_comparison(
+        gaab_suite, gaab_sample, suites=suites, control_sample=control_sample
     )
-    idx = np.linspace(0, len(specs) - 1, sample).round().astype(int)
     out = []
-    for i in dict.fromkeys(idx):
-        spec = specs[i]
-        obj = _MnistObjective(spec, 1)
+    for e in entries:
+        obj, lg, gen, chance = entry_objective(e)
         out.append(
             _Probe(
-                spec.name,
-                "mnist",
-                spec.n_variables,
+                e.spec.name,
+                e.suite,
+                e.dimension,
                 f=lambda t, o=obj: float(o(t)),
-                lg=lambda t, o=obj: o.loss_and_grad(t),
-                test_acc=lambda t, o=obj: float(o.test_accuracy(t)),
-                lb=spec.lb,
-                ub=spec.ub,
+                lg=lg,
+                gen=lambda t, g=gen, c=chance: max(-1.0, (float(g(t)) - c) / (1.0 - c)),
+                lb=e.spec.lb,
+                ub=e.spec.ub,
             )
         )
     return out
@@ -138,7 +114,7 @@ def find_minima(p: _Probe, restarts, steps, rng):
         rows.append(
             {
                 "obj": p.f(x),
-                "test_acc": p.test_acc(x),
+                "gen": p.gen(x),
                 "grad_norm": gnorm,
                 "plateau_frac": plateau,
                 "x": x,
@@ -148,8 +124,8 @@ def find_minima(p: _Probe, restarts, steps, rng):
 
 
 def count_distinct(minima):
-    """Distinct (loss, test-accuracy) outcomes among converged restarts."""
-    keys = {(round(m["obj"], 2), round(m["test_acc"] / 0.02) * 0.02) for m in minima}
+    """Distinct (loss, generalization) outcomes among converged restarts."""
+    keys = {(round(m["obj"], 2), round(m["gen"] / 0.02) * 0.02) for m in minima}
     return len(keys)
 
 
@@ -186,21 +162,28 @@ def basin_flatness(p: _Probe, minima, rng, thr, n_perturb=60, radius=0.05):
 
 
 def main():
-    ap = argparse.ArgumentParser()
+    from gaab.comparison import DIFFERENTIABLE, MAIN_SUITES
+
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--gaab-suite", default="suites/grokking_v1_robust.json")
     ap.add_argument("--gaab-sample", type=int, default=10)
-    ap.add_argument("--mnist-sample", type=int, default=10)
+    ap.add_argument(
+        "--suites",
+        nargs="+",
+        default=[s for s in MAIN_SUITES if s in DIFFERENTIABLE],
+        choices=DIFFERENTIABLE,
+    )
+    ap.add_argument("--control-sample", type=int, default=None)
     ap.add_argument("--restarts", type=int, default=50)
     ap.add_argument("--steps", type=int, default=800)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default="results/landscape")
     args = ap.parse_args()
 
-    probes = gaab_probes(args.gaab_sample) + mnist_probes(args.mnist_sample)
-    print(
-        f"{len(probes)} problems "
-        f"(gaab d={[p.dim for p in probes if p.suite == 'gaab']}, "
-        f"mnist d={[p.dim for p in probes if p.suite == 'mnist']})"
-    )
+    probes = comparison_probes(args.suites, args.gaab_suite, args.gaab_sample, args.control_sample)
+    dims = pd.DataFrame({"suite": [p.suite for p in probes], "dim": [p.dim for p in probes]})
+    print(f"{len(probes)} problems, dimension-matched to GaaB:")
+    print(dims.groupby("suite")["dim"].describe()[["count", "min", "50%", "max"]].to_string())
 
     rng = np.random.default_rng(args.seed)
     rows = []
@@ -209,7 +192,7 @@ def main():
         conv = [m for m in minima if m["grad_norm"] < 0.5]  # reached a stationary point
         use = conv if conv else minima
         neut, _ = neutrality(p, rng)
-        tacc = np.array([m["test_acc"] for m in use])
+        gen = np.array([m["gen"] for m in use])
         rows.append(
             {
                 "problem": p.name,
@@ -218,10 +201,10 @@ def main():
                 "n_restarts": len(minima),
                 "n_converged": len(conv),
                 "n_distinct_minima": count_distinct(use),
-                "mean_test_acc": float(tacc.mean()),
-                "std_test_acc": float(tacc.std()),
-                "min_test_acc": float(tacc.min()),
-                "max_test_acc": float(tacc.max()),
+                "mean_gen": float(gen.mean()),
+                "std_gen": float(gen.std()),
+                "min_gen": float(gen.min()),
+                "max_gen": float(gen.max()),
                 "best_obj": float(min(m["obj"] for m in use)),
                 "grad_at_min": float(np.mean([m["grad_norm"] for m in use])),
                 "plateau_frac": float(np.mean([m["plateau_frac"] for m in use])),
@@ -230,10 +213,10 @@ def main():
         )
         r = rows[-1]
         print(
-            f"[{i + 1}/{len(probes)}] {p.suite:5s} d={p.dim:3d} "
+            f"[{i + 1}/{len(probes)}] {p.suite:13s} d={p.dim:3d} "
             f"minima={r['n_distinct_minima']:2d} "
-            f"gen={r['mean_test_acc']:.2f}+-{r['std_test_acc']:.2f} "
-            f"[{r['min_test_acc']:.2f},{r['max_test_acc']:.2f}] "
+            f"gen={r['mean_gen']:.2f}+-{r['std_gen']:.2f} "
+            f"[{r['min_gen']:.2f},{r['max_gen']:.2f}] "
             f"plateau={r['plateau_frac']:.2f} neutral={neut:.2f}"
         )
 
@@ -247,10 +230,10 @@ def main():
     print("\n=== by suite (mean over problems) ===")
     agg = df.groupby("suite").agg(
         n_distinct_minima=("n_distinct_minima", "mean"),
-        mean_gen_of_minima=("mean_test_acc", "mean"),
-        gen_spread_within_problem=("std_test_acc", "mean"),
-        worst_minimum_gen=("min_test_acc", "mean"),
-        best_minimum_gen=("max_test_acc", "mean"),
+        mean_gen_of_minima=("mean_gen", "mean"),
+        gen_spread_within_problem=("std_gen", "mean"),
+        worst_minimum_gen=("min_gen", "mean"),
+        best_minimum_gen=("max_gen", "mean"),
         plateau_frac=("plateau_frac", "mean"),
         neutrality=("neutrality", "mean"),
     )

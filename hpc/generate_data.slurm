@@ -6,7 +6,7 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=48
 #SBATCH --mem=120G                    # ELA features are O(n^2) in memory; see ELA_JOBS
-#SBATCH --time=3:00:00
+#SBATCH --time=8:00:00                # ~2x the old run: 14 suites instead of 4
 #SBATCH --output=hpc/logs/%x_%j.out
 #SBATCH --error=hpc/logs/%x_%j.err
 #
@@ -14,6 +14,7 @@
 # Produces everything the local analysis (`uv run python scripts/analyze.py`)
 # needs, into one output directory you then download:
 #
+#   <OUT_DIR>/problems.csv       every problem, its suite and its matched GaaB dimension
 #   <OUT_DIR>/ela.csv            ELA landscape features per problem / suite
 #   <OUT_DIR>/aocc.csv           normalized objective AOCC per portfolio run
 #   <OUT_DIR>/runs.pkl           raw best-so-far curves
@@ -21,8 +22,10 @@
 #   <OUT_DIR>/generalization.csv GaaB objective-vs-generalization AOCC
 #   <OUT_DIR>/summary.txt        headline numbers
 #
-# It runs bench-atlas over all four suites (GaaB grokking, MNIST-MLP, CORNN
-# regression, BBOB), then re-scores the GaaB portfolio by test accuracy.
+# It runs bench-atlas over GaaB, the other NN suites (MNIST-MLP, CORNN, tabular,
+# teacher-student), BBOB and the control suites -- every one dimension-matched to
+# the GaaB sample (see gaab/comparison.py) -- then re-scores the GaaB portfolio by
+# test accuracy.
 #
 # bench-atlas is a private package: it is NOT cloned here -- it lives at $ATLAS
 # (rsync'd in) with gaab installed editable INTO its venv, so both import together.
@@ -47,9 +50,12 @@ export NUMEXPR_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 JOBS="${SLURM_CPUS_PER_TASK:-48}"
 
 # --- scale knobs (override via environment) ---------------------------------
-GAAB_SAMPLE="${GAAB_SAMPLE:-48}"   # stratified GaaB specs (one instance each)
-MNIST_SAMPLE="${MNIST_SAMPLE:-24}" # stratified MNIST-MLP specs (non-grokking NN)
-CORNN_SAMPLE="${CORNN_SAMPLE:-30}" # stratified CORNN regression specs (the paper's suite)
+GAAB_SAMPLE="${GAAB_SAMPLE:-48}"       # stratified GaaB specs (one instance each)
+SAMPLE="${SAMPLE:-$GAAB_SAMPLE}"       # problems per main suite, paired to GaaB dims
+CONTROL_SAMPLE="${CONTROL_SAMPLE:-16}" # problems per control suite
+SUITES="${SUITES:-gaab mnist cornn tabular teacher bbob}"
+CONTROLS="${CONTROLS:-gaab-relu gaab-tanh gaab-rand gaab-rejects mnist-quad cornn-quad tabular-quad teacher-quad}"
+TASKS="${TASKS:-gaab-sub gaab-mul parity}"   # other grokking tasks (sampled like controls)
 BUDGET="${BUDGET:-300}"            # portfolio evals/dim (bench-atlas default 1000)
 REPS="${REPS:-3}"                  # portfolio replicates per (problem, optimizer)
 # ELA at GaaB's d~100-200 is slow (~3 min/problem) and memory-light: a modest
@@ -60,15 +66,16 @@ ELA_JOBS="${ELA_JOBS:-10}"
 
 echo "host=$(hostname) cpus=${JOBS} out=${OUT_DIR} started=$(date -Is)"
 
-# --- 1) ELA + portfolio + timing over all four suites -----------------------
+# --- 1) ELA + portfolio + timing over every suite, dimension-matched ----------
+# shellcheck disable=SC2086  # SUITES / CONTROLS / TASKS are deliberately word-split
 srun "$PY" scripts/bench_atlas_compare.py \
     --gaab-suite    "$GAAB/suites/grokking_v1_robust.json" \
+    --reference-suite "$GAAB/suites/grokking_v1.json" \
     --gaab-sample   "$GAAB_SAMPLE" \
-    --mnist-sample  "$MNIST_SAMPLE" \
-    --cornn-sample  "$CORNN_SAMPLE" \
-    --bbob-fids     1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 \
-    --bbob-dims     40 160 \
-    --bbob-instances 1 2 3 \
+    --suites        $SUITES $CONTROLS $TASKS \
+    --parity-suite  "$GAAB/suites/parity_v1.json" \
+    --sample        "$SAMPLE" \
+    --control-sample "$CONTROL_SAMPLE" \
     --ela-points    "$ELA_POINTS" \
     --ela-reps      "$ELA_REPS" \
     --budget-per-dim "$BUDGET" \

@@ -10,12 +10,18 @@ hpc/generate_data.slurm   ->   download OUT_DIR   ->   uv run python scripts/ana
 ## What it generates
 
 `hpc/generate_data.slurm` runs [`bench-atlas`](https://github.com/helix-agh/bench-atlas)
-over all four suites — **GaaB** (grokking), **MNIST-MLP** (non-grokking classification),
-**CORNN** (regression), **BBOB** — then re-scores the GaaB portfolio by generalization.
-Into one `OUT_DIR`:
+over **GaaB** (grokking), the other NN-training suites — **MNIST-MLP**, **tabular
+MLPs** (classification), **CORNN**, **teacher-student** (regression) — **BBOB**, and
+control suites that change one thing at a time (GaaB with ReLU/Tanh, on random
+labels, screening rejects; each NN suite with GaaB's `quad` activation), and other
+grokking tasks (GaaB on `a - b` / `a * b`, sparse parity). Every suite
+is **dimension-matched** to the GaaB sample: one problem per GaaB problem, within 3%
+of its dimension (see `src/gaab/comparison.py`). Then it re-scores the GaaB
+portfolio by generalization. Into one `OUT_DIR`:
 
 | file | contents |
 |---|---|
+| `problems.csv` | every problem: suite, dimension, the GaaB dimension it matches, variant |
 | `ela.csv` | ELA landscape features per problem / suite |
 | `aocc.csv` | normalized objective AOCC per portfolio run |
 | `runs.pkl` | raw best-so-far curves |
@@ -34,7 +40,7 @@ editable *into that venv* so both import together:
 rsync -az --exclude .venv --exclude .git bench-atlas/ ares:$SCRATCH/bench-atlas/
 # on the cluster (login node — it needs internet; compute nodes don't):
 cd $SCRATCH/bench-atlas && uv sync --python 3.12
-uv pip install scikit-learn                      # for the MNIST suite (load_digits)
+uv pip install scikit-learn                      # MNIST + tabular suites (bundled datasets)
 uv pip install -e $SCRATCH/Grokking-as-a-benchmark
 ```
 
@@ -47,8 +53,8 @@ them for your account.
 # from the repo root on the cluster:
 sbatch --export=ALL,OUT_DIR=results/atlas hpc/generate_data.slurm
 
-# scale knobs (defaults in the header): GAAB_SAMPLE MNIST_SAMPLE CORNN_SAMPLE
-#   BUDGET REPS ELA_POINTS ELA_REPS ELA_JOBS
+# scale knobs (defaults in the header): GAAB_SAMPLE SAMPLE CONTROL_SAMPLE SUITES
+#   CONTROLS TASKS BUDGET REPS ELA_POINTS ELA_REPS ELA_JOBS
 BUDGET=1000 GAAB_SAMPLE=80 sbatch --export=ALL,OUT_DIR=results/atlas hpc/generate_data.slurm
 ```
 
