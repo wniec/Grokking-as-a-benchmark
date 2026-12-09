@@ -3,8 +3,8 @@ import pytest
 
 from gaab.problem import ProblemSpec
 from gaab.screening import (
-    AdamSettings,
     VERDICTS,
+    AdamSettings,
     adam_trajectory,
     classify,
     filter_specs,
@@ -70,10 +70,7 @@ def test_early_factor_moves_the_boundary():
     settings = AdamSettings(steps=400)
     pairs = [(0.5, 0.1), (1.0, 0.1), (1.0, 1.0), (1.0, 1.0)]
     assert classify(trace(pairs, 400), settings, early_factor=1.5)[0] == "grokking"
-    assert (
-        classify(trace(pairs, 400), settings, early_factor=2.0)[0]
-        == "early_generalization"
-    )
+    assert classify(trace(pairs, 400), settings, early_factor=2.0)[0] == "early_generalization"
 
 
 def test_adam_trajectory_reduces_the_objective():
@@ -118,9 +115,7 @@ def test_filter_can_keep_every_instance_of_a_survivor():
     specs = [ProblemSpec(p=7, embed_dim=4, hidden_dim=16)]
     reports = screen_specs(specs, instances=(1, 2), settings=FAST, verbose=False)
     reports.loc[:, "verdict"] = ["grokking", "no_generalization"]
-    _, spec_instances, _ = filter_specs(
-        specs, reports, min_fraction=0.5, instance_level=False
-    )
+    _, spec_instances, _ = filter_specs(specs, reports, min_fraction=0.5, instance_level=False)
     assert spec_instances[specs[0].name] == [1, 2]
 
 

@@ -28,19 +28,24 @@ src/gaab/
   model.py       NumPy embedding-MLP over a flat weight vector, with low-rank
                  factorization and analytic gradients
   objective.py   f(theta) = CE_train(theta) + lambda * mean(theta^2)
+  spec.py        ProblemSpec: one point in the benchmark family
   problem.py     GrokkingProblem (an ioh.problem.RealSingleObjective), GrokkingSuite
   suite.py       candidate grids + the curated, screened suite
   screening.py   gradient reference run + the grokking filter
-  optimizers.py  CMA-ES, sep-CMA-ES, LM-CMA-ES, LM-MA-ES, sep-NES, PSO, DE,
-                 random search, Adam reference, + optional Nevergrad/pycma
+  globalmin/     global-minimum gate (records.py, gate.py)
+  optimizers/    CMA-ES, sep-CMA-ES, LM-CMA-ES, LM-MA-ES, sep-NES, PSO, DE,
+                 random search, Adam reference, + optional Nevergrad/pycma;
+                 the registry is in optimizers/__init__.py
   parallel.py    process-pool helpers (spawned workers, single-threaded BLAS)
   runner.py      run a family x optimizers, write CSVs
   analysis.py    AOCC, ERT, ECDF, aggregation
-  landscape.py   Hessian/eigen-spectra, saddle & local-optima diagnostics
+  landscape/     Hessian/eigen-spectra, saddle & local-optima diagnostics
   ela.py         sample-based ELA features (pflacco) -- the BBOB descriptor space
   projection.py  random-subspace reparameterization (arbitrary search dim)
-  plots.py       the figures
+  plots/         the figures (style.py, curves.py, summary.py)
   cli.py         `python -m gaab.cli screen | run | analyze | suite | optimizers`
+  commands.py    the subcommand implementations behind cli.py
+  cornn_bench.py / cornn_functions.py / mnist_bench.py   comparison suites
 scripts/
   # suite construction (produces suites/*.json)
   screen_suite.py     screen the candidate family -> curated suite
@@ -53,6 +58,7 @@ scripts/
   # local analysis of downloaded data -- ONE command drives the rest
   analyze.py          run ALL analysis on downloaded HPC data (+ local probes)
   plot_bench_atlas.py / analyze_three_suites.py / landscape_probes.py   (its pieces)
+  bench_atlas_lib.py / bench_atlas_report.py / figstyle.py / ...   helpers they import
 hpc/generate_data.slurm   the single HPC data generator, see hpc/README.md
 suites/grokking_v1_robust.json   the shipped robust suite
 ```
@@ -62,6 +68,15 @@ suites/grokking_v1_robust.json   the shipped robust suite
 ```bash
 uv pip install -e .          # or: pip install -e .
 uv pip install -e ".[cma]"   # optional: the reference `cma` package
+```
+
+## Development
+
+```bash
+uv sync --extra dev          # pytest + ruff
+uv run pytest                # tests (add -m "not slow" to skip the end-to-end run)
+uv run ruff check --fix .    # lint (config in pyproject.toml)
+uv run ruff format .         # format
 ```
 
 ## Run the benchmark

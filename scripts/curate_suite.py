@@ -20,9 +20,7 @@ import argparse
 import os
 import sys
 
-sys.path.insert(
-    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
-)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
 from gaab.problem import GrokkingSuite  # noqa: E402
 
@@ -31,9 +29,7 @@ def main(argv=None) -> int:
     import pandas as pd
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument(
-        "--screened", required=True, help="the full screened suite JSON"
-    )
+    parser.add_argument("--screened", required=True, help="the full screened suite JSON")
     parser.add_argument("--summary", required=True, help="screening_summary.csv")
     parser.add_argument("--out", required=True)
     parser.add_argument(
@@ -53,13 +49,9 @@ def main(argv=None) -> int:
     summary = summary[summary["kept"] & summary["problem"].isin(by_name)].copy()
 
     # Rank within each (p, reg) cell: reliability first, then gap size.
-    summary = summary.sort_values(
-        ["grokking_fraction", "median_delay_ratio"], ascending=False
-    )
+    summary = summary.sort_values(["grokking_fraction", "median_delay_ratio"], ascending=False)
     chosen = (
-        summary.groupby(["p", "reg_strength"], sort=True)
-        .head(args.per_cell)["problem"]
-        .tolist()
+        summary.groupby(["p", "reg_strength"], sort=True).head(args.per_cell)["problem"].tolist()
     )
 
     specs, spec_instances = [], {}
@@ -69,9 +61,7 @@ def main(argv=None) -> int:
         instances = suite.instances_for(by_name[name])[: args.max_instances]
         spec_instances[spec.name] = instances
 
-    curated = GrokkingSuite(
-        specs, instances=list(suite.instances), spec_instances=spec_instances
-    )
+    curated = GrokkingSuite(specs, instances=list(suite.instances), spec_instances=spec_instances)
     curated.save(args.out)
 
     n_inst = sum(len(v) for v in spec_instances.values())

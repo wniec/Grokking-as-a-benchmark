@@ -20,14 +20,14 @@ from __future__ import annotations
 import os
 import time
 import zlib
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Sequence
 
 import numpy as np
 
 from gaab import analysis as an
-from gaab.parallel import map_unordered
 from gaab.optimizers import GRADIENT_BASED, get_optimizer
+from gaab.parallel import map_unordered
 from gaab.problem import (
     GrokkingProblem,
     GrokkingSuite,
@@ -91,13 +91,9 @@ def _row_from_segments(segments, budget, problem, config, meta) -> dict:
         "grokked": grokked,
     }
     for target in config.accuracy_targets:
-        row[f"t_acc_{target:g}"] = an.hitting_time(
-            segments, target, "test_accuracy", "above"
-        )
+        row[f"t_acc_{target:g}"] = an.hitting_time(segments, target, "test_accuracy", "above")
     for target in an.objective_targets(hi):
-        row[f"t_obj_{target:.3g}"] = an.hitting_time(
-            segments, target, "objective", "below"
-        )
+        row[f"t_obj_{target:.3g}"] = an.hitting_time(segments, target, "objective", "below")
     return row
 
 
@@ -123,9 +119,7 @@ def run_single(
     elapsed = time.perf_counter() - started
 
     budget = min(config.budget, max(problem.state.evaluations, 1))
-    segments = an.segments_from_history(
-        problem.history, budget, problem.random_guess_loss
-    )
+    segments = an.segments_from_history(problem.history, budget, problem.random_guess_loss)
 
     meta = {
         "optimizer": optimizer,
@@ -254,9 +248,7 @@ def run_suite(
         os.path.join(output_dir, "ert.csv"), index=False
     )
     if verbose:
-        print(
-            f"\nWrote {len(runs)} runs to {output_dir}/ in {time.perf_counter() - started:.0f}s"
-        )
+        print(f"\nWrote {len(runs)} runs to {output_dir}/ in {time.perf_counter() - started:.0f}s")
     return runs, curves_df
 
 

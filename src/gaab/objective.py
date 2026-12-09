@@ -100,9 +100,7 @@ class GrokkingObjective:
         train_loss, train_acc = _cross_entropy(
             self.model.logits(theta, d.train_a, d.train_b), d.train_y
         )
-        test_loss, test_acc = _cross_entropy(
-            self.model.logits(theta, d.test_a, d.test_b), d.test_y
-        )
+        test_loss, test_acc = _cross_entropy(self.model.logits(theta, d.test_a, d.test_b), d.test_y)
         pen = self.penalty(theta)
         return Metrics(
             objective=train_loss + self.reg_strength * pen,

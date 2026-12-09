@@ -8,9 +8,7 @@ def test_objective_is_train_loss_plus_direct_regularization():
     obj = build_objective(p=7, embed_dim=4, hidden_dim=8, reg_strength=0.25, seed=0)
     theta = obj.initial_theta(1)
     metrics = obj.metrics(theta)
-    assert obj(theta) == pytest.approx(
-        metrics.train_loss + 0.25 * float(np.mean(theta**2))
-    )
+    assert obj(theta) == pytest.approx(metrics.train_loss + 0.25 * float(np.mean(theta**2)))
     assert metrics.objective == pytest.approx(obj(theta))
 
 
@@ -19,9 +17,7 @@ def test_regularization_only_changes_the_objective_not_the_train_loss():
     plain = build_objective(reg_strength=0.0, **kwargs)
     regularized = build_objective(reg_strength=1.0, **kwargs)
     theta = plain.initial_theta(2)
-    assert plain.metrics(theta).train_loss == pytest.approx(
-        regularized.metrics(theta).train_loss
-    )
+    assert plain.metrics(theta).train_loss == pytest.approx(regularized.metrics(theta).train_loss)
     assert regularized(theta) > plain(theta)
 
 

@@ -32,18 +32,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-
-def stratified_specs(suite, n):
-    specs = sorted(suite.specs, key=lambda s: (s.p, s.reg_strength))
-    if n >= len(specs):
-        return specs
-    idx = np.linspace(0, len(specs) - 1, n).round().astype(int)
-    return [specs[i] for i in dict.fromkeys(idx)]
-
-
-def _seed(global_seed, *parts):
-    h = np.random.SeedSequence([global_seed, *[abs(hash(p)) % (2**31) for p in parts]])
-    return int(h.generate_state(1)[0])
+from bench_atlas_lib import pmap, seed_for, stratified_specs
 
 
 def run_with_generalization(problem, probe, seed, optimizer, budget_per_dim):
@@ -100,26 +89,25 @@ def gen_aocc(curve_evaluations, curve_test, budget):
     return float(np.nan_to_num(arr, nan=0.0).mean())
 
 
-def _map(fn, jobs_list, jobs):
-    if jobs == 1:
-        return [fn(*a) for a in jobs_list]
-    from joblib import Parallel, delayed
-
-    return Parallel(n_jobs=jobs, backend="loky")(delayed(fn)(*a) for a in jobs_list)
-
-
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--gaab-suite", default="suites/grokking_v1_robust.json")
     ap.add_argument("--gaab-sample", type=int, default=48)
     ap.add_argument("--budget-per-dim", type=int, default=300)
     ap.add_argument("--reps", type=int, default=3)
-    ap.add_argument("--optimizers", nargs="+",
-                    default=["CMAstd", "LBFGSB", "RPowell", "TwoPointsDE", "RealSpacePSO"])
+    ap.add_argument(
+        "--optimizers",
+        nargs="+",
+        default=["CMAstd", "LBFGSB", "RPowell", "TwoPointsDE", "RealSpacePSO"],
+    )
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--ela", default="results/bench_atlas/ela.csv",
-                    help="ela.csv from the compare run, for per-problem f_med")
+    ap.add_argument(
+        "--ela",
+        default="results/bench_atlas/ela.csv",
+        help="ela.csv from the compare run, for per-problem f_med",
+    )
     ap.add_argument("--ela-points", type=int, default=30)
     ap.add_argument("--jobs", type=int, default=1)
     ap.add_argument("--out", default="results/bench_atlas/generalization.csv")
@@ -147,22 +135,29 @@ def main():
 
     # run every (problem, optimizer, replicate) with the compare run's seeds
     jobs_list = []
-    for i, (p, probe) in enumerate(zip(problems, probes)):
+    for i, (p, _probe) in enumerate(zip(problems, probes)):
         for opt in args.optimizers:
             for r in range(args.reps):
-                seed = _seed(args.seed, "run", str(p.id), opt, r)
+                seed = seed_for(args.seed, "run", str(p.id), opt, r)
                 jobs_list.append((i, opt, r, seed))
 
     def one(i, opt, r, seed):
-        res = run_with_generalization(problems[i], probes[i], seed, opt,
-                                      args.budget_per_dim)
+        res = run_with_generalization(problems[i], probes[i], seed, opt, args.budget_per_dim)
         pid, dim = meta[i]
-        return {"problem": pid, "dimension": dim, "optimizer": opt,
-                "replicate": r, "seed": seed, **res}
+        return {
+            "problem": pid,
+            "dimension": dim,
+            "optimizer": opt,
+            "replicate": r,
+            "seed": seed,
+            **res,
+        }
 
-    print(f"running {len(jobs_list)} GaaB runs ({len(args.optimizers)} opt x "
-          f"{args.reps} reps x {len(problems)} problems), {args.jobs} workers ...")
-    rows = _map(one, jobs_list, args.jobs)
+    print(
+        f"running {len(jobs_list)} GaaB runs ({len(args.optimizers)} opt x "
+        f"{args.reps} reps x {len(problems)} problems), {args.jobs} workers ..."
+    )
+    rows = pmap(one, jobs_list, args.jobs)
 
     # f_opt per problem = best objective any run of that problem reached
     df = pd.DataFrame(rows)
@@ -176,12 +171,21 @@ def main():
         fo = float(f_opt[pid])
         obj = _obj_aocc(row["curve_evaluations"], row["curve_f"], fo, fm, budget)
         gen = gen_aocc(row["curve_evaluations"], row["curve_test"], budget)
-        out_rows.append({
-            "problem": pid, "dimension": row["dimension"], "optimizer": row["optimizer"],
-            "replicate": row["replicate"], "obj_aocc": obj, "gen_aocc": gen,
-            "final_test": row["final_test"], "best_test": row["best_test"],
-            "best_f": row["best_f"], "f_opt": fo, "f_med": fm,
-        })
+        out_rows.append(
+            {
+                "problem": pid,
+                "dimension": row["dimension"],
+                "optimizer": row["optimizer"],
+                "replicate": row["replicate"],
+                "obj_aocc": obj,
+                "gen_aocc": gen,
+                "final_test": row["final_test"],
+                "best_test": row["best_test"],
+                "best_f": row["best_f"],
+                "f_opt": fo,
+                "f_med": fm,
+            }
+        )
 
     out = pd.DataFrame(out_rows)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
@@ -204,18 +208,22 @@ def _report(out):
 
     obj, gen = spread("obj_aocc"), spread("gen_aocc")
     print("\n=== discrimination (per-problem range across the 5-optimizer portfolio) ===")
-    print(f"  OBJECTIVE  : median range={obj.median():.3f}  mean={obj.mean():.3f}  "
-          f"frac>0.1={100*(obj>0.1).mean():.0f}%")
-    print(f"  GENERALIZE : median range={gen.median():.3f}  mean={gen.mean():.3f}  "
-          f"frac>0.1={100*(gen>0.1).mean():.0f}%")
+    print(
+        f"  OBJECTIVE  : median range={obj.median():.3f}  mean={obj.mean():.3f}  "
+        f"frac>0.1={100 * (obj > 0.1).mean():.0f}%"
+    )
+    print(
+        f"  GENERALIZE : median range={gen.median():.3f}  mean={gen.mean():.3f}  "
+        f"frac>0.1={100 * (gen > 0.1).mean():.0f}%"
+    )
     lb_o = out.groupby("optimizer")["obj_aocc"].mean().sort_values(ascending=False)
     lb_g = out.groupby("optimizer")["gen_aocc"].mean().sort_values(ascending=False)
-    print("\n  objective leaderboard:  " +
-          ", ".join(f"{k}={v:.2f}" for k, v in lb_o.items()))
-    print("  generalize leaderboard: " +
-          ", ".join(f"{k}={v:.2f}" for k, v in lb_g.items()))
-    print(f"\n  mean final test accuracy: {out['final_test'].mean():.3f}  "
-          f"(grokked>=0.95: {100*(out['final_test']>=0.95).mean():.0f}% of runs)")
+    print("\n  objective leaderboard:  " + ", ".join(f"{k}={v:.2f}" for k, v in lb_o.items()))
+    print("  generalize leaderboard: " + ", ".join(f"{k}={v:.2f}" for k, v in lb_g.items()))
+    print(
+        f"\n  mean final test accuracy: {out['final_test'].mean():.3f}  "
+        f"(grokked>=0.95: {100 * (out['final_test'] >= 0.95).mean():.0f}% of runs)"
+    )
 
 
 if __name__ == "__main__":

@@ -54,9 +54,7 @@ def test_curve_at_samples_the_step_function():
 
 
 def test_aocc_is_one_when_the_target_is_hit_immediately():
-    segments = an.segments_from_history(
-        [rec(1, 1e-6)], budget=100, initial_objective=2.0
-    )
+    segments = an.segments_from_history([rec(1, 1e-6)], budget=100, initial_objective=2.0)
     assert an.aocc_objective(segments, 100, hi=2.0, lo=1e-2) == pytest.approx(1.0)
 
 
@@ -67,9 +65,7 @@ def test_aocc_is_zero_when_nothing_improves():
 
 def test_aocc_matches_a_hand_computed_value():
     # Half the budget at the ceiling, half at the floor.
-    segments = an.segments_from_history(
-        [rec(51, 1e-3)], budget=100, initial_objective=2.0
-    )
+    segments = an.segments_from_history([rec(51, 1e-3)], budget=100, initial_objective=2.0)
     assert an.aocc_objective(segments, 100, hi=2.0, lo=1e-2) == pytest.approx(0.5)
 
 
@@ -80,9 +76,7 @@ def test_aocc_is_monotone_in_how_early_the_improvement_lands():
 
 
 def test_accuracy_aocc_is_the_mean_incumbent_accuracy():
-    segments = an.segments_from_history(
-        [rec(51, 0.5, test=1.0)], budget=100, initial_objective=2.0
-    )
+    segments = an.segments_from_history([rec(51, 0.5, test=1.0)], budget=100, initial_objective=2.0)
     assert an.aocc_accuracy(segments, 100) == pytest.approx(0.5)
 
 

@@ -2,7 +2,6 @@ import importlib.util
 import os
 
 import pandas as pd
-import pytest
 
 _PATH = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -45,10 +44,10 @@ def test_band_quarantines_thin_margins():
 
 def test_unanimous_consistency_drops_split_specs():
     rows = [
-        _row("A", 1, True, "generalizing_global", gen=0.5, mem=1.0),   # robust keep
-        _row("A", 2, False, "memorizing_global", gen=0.9, mem=0.8),    # genuine drop
-        _row("B", 1, True, "generalizing_global", gen=0.5, mem=1.0),   # robust keep
-        _row("B", 2, True, "generalizing_global", gen=0.4, mem=1.0),   # robust keep
+        _row("A", 1, True, "generalizing_global", gen=0.5, mem=1.0),  # robust keep
+        _row("A", 2, False, "memorizing_global", gen=0.9, mem=0.8),  # genuine drop
+        _row("B", 1, True, "generalizing_global", gen=0.5, mem=1.0),  # robust keep
+        _row("B", 2, True, "generalizing_global", gen=0.4, mem=1.0),  # robust keep
     ]
     detail, spec_instances = refine(pd.DataFrame(rows), band=0.05, min_keep_fraction=1.0)
     # A is split (0.5) -> dropped entirely; B is unanimous -> both instances kept.
@@ -68,7 +67,7 @@ def test_missing_memorizer_counts_as_safe_keep():
 def test_fraction_threshold_keeps_only_surviving_instances():
     rows = [
         _row("A", 1, True, "generalizing_global", gen=0.5, mem=1.0),  # robust keep
-        _row("A", 2, False, "memorizing_global", gen=0.9, mem=0.8),   # genuine drop
+        _row("A", 2, False, "memorizing_global", gen=0.9, mem=0.8),  # genuine drop
     ]
     # 0.5 keep fraction clears a 0.5 threshold, but only the robust instance is kept.
     _, spec_instances = refine(pd.DataFrame(rows), band=0.05, min_keep_fraction=0.5)

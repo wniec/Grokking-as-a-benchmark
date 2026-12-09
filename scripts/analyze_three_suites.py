@@ -13,33 +13,47 @@ only from BBOB?
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 
+import matplotlib
 import numpy as np
 import pandas as pd
-import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from scipy.stats import f_oneway  # noqa: E402
 
-TXT, TXT2, GRID = "#191919", "#666666", "#e6e6e6"
-META = {"problem", "suite", "function", "instance", "dimension", "replicate",
-        "global_seed", "seed", "points_per_dimension", "f_med"}
+from bench_atlas_lib import ELA_META  # noqa: E402
+from figstyle import GRID, TXT, TXT2  # noqa: E402
+
 # group -> colour (dataviz slots); NN suites split by activation (the paper's finding)
-COL = {"gaab": "#257de0", "mnist-relu": "#00b894", "mnist-tanh": "#008a17",
-       "cornn-relu": "#6a4ce2", "cornn-tanh": "#9887ef",
-       "bbob-d40": "#f2a600", "bbob-d160": "#ec4647"}
-MARK = {"gaab": "o", "mnist-relu": "D", "mnist-tanh": "D",
-        "cornn-relu": "P", "cornn-tanh": "P", "bbob-d40": "^", "bbob-d160": "s"}
+COL = {
+    "gaab": "#257de0",
+    "mnist-relu": "#00b894",
+    "mnist-tanh": "#008a17",
+    "cornn-relu": "#6a4ce2",
+    "cornn-tanh": "#9887ef",
+    "bbob-d40": "#f2a600",
+    "bbob-d160": "#ec4647",
+}
+MARK = {
+    "gaab": "o",
+    "mnist-relu": "D",
+    "mnist-tanh": "D",
+    "cornn-relu": "P",
+    "cornn-tanh": "P",
+    "bbob-d40": "^",
+    "bbob-d160": "s",
+}
 
 
 def _activation_map():
     import sys
+
     sys.path.insert(0, "src")
-    from gaab.mnist_bench import default_specs as mnist_specs
     from gaab.cornn_bench import default_specs as cornn_specs
+    from gaab.mnist_bench import default_specs as mnist_specs
+
     m = {s.stable_id: s.activation for s in mnist_specs()}
     m.update({s.stable_id: s.activation for s in cornn_specs()})
     return m
@@ -47,7 +61,7 @@ def _activation_map():
 
 def load(results: Path):
     ela = pd.read_csv(results / "ela.csv")
-    feats = [c for c in ela.columns if c not in META]
+    feats = [c for c in ela.columns if c not in ELA_META]
     pp = ela.groupby(["suite", "problem", "function", "dimension"])[feats].median().reset_index()
     good = [c for c in feats if pp[c].notna().all() and pp[c].std() > 1e-12]
     act = _activation_map()
@@ -73,8 +87,10 @@ def analyse(pp, good):
 
     grp = pp["grp"].to_numpy()
     cen = {g: Xs[grp == g].mean(0) for g in np.unique(grp)}
-    spread = {g: float(np.mean([np.linalg.norm(x - cen[g]) for x in Xs[grp == g]]))
-              for g in np.unique(grp)}
+    spread = {
+        g: float(np.mean([np.linalg.norm(x - cen[g]) for x in Xs[grp == g]]))
+        for g in np.unique(grp)
+    }
     suite = pp["suite"].to_numpy()
     suites = sorted(np.unique(suite))
     scen = {s: Xs[suite == s].mean(0) for s in suites}
@@ -83,10 +99,10 @@ def analyse(pp, good):
         return float(np.linalg.norm(c[a] - c[b]))
 
     pair = {}
-    for i, a in enumerate(suites):           # between-suite centroid distances
-        for b in suites[i + 1:]:
+    for i, a in enumerate(suites):  # between-suite centroid distances
+        for b in suites[i + 1 :]:
             pair[(a, b)] = d(a, b, scen)
-    for s in ("mnist", "cornn"):             # within-suite activation split
+    for s in ("mnist", "cornn"):  # within-suite activation split
         if {f"{s}-relu", f"{s}-tanh"} <= set(cen):
             pair[(f"{s}-relu", f"{s}-tanh")] = d(f"{s}-relu", f"{s}-tanh", cen)
 
@@ -106,21 +122,41 @@ def figure(pp, var, spread, top, suites, out: Path):
     axV1 = fig.add_subplot(gs[1])
     axV2 = fig.add_subplot(gs[2])
 
-    label = {"gaab": "GaaB (grokking)", "mnist-relu": "MNIST-MLP ReLU",
-             "mnist-tanh": "MNIST-MLP Tanh", "cornn-relu": "CORNN ReLU",
-             "cornn-tanh": "CORNN Tanh", "bbob-d40": "BBOB d=40", "bbob-d160": "BBOB d=160"}
-    present = [g for g in pp["grp"].unique()]
-    pref = ["bbob-d40", "bbob-d160", "cornn-relu", "cornn-tanh",
-            "mnist-relu", "mnist-tanh", "gaab"]
+    label = {
+        "gaab": "GaaB (grokking)",
+        "mnist-relu": "MNIST-MLP ReLU",
+        "mnist-tanh": "MNIST-MLP Tanh",
+        "cornn-relu": "CORNN ReLU",
+        "cornn-tanh": "CORNN Tanh",
+        "bbob-d40": "BBOB d=40",
+        "bbob-d160": "BBOB d=160",
+    }
+    present = list(pp["grp"].unique())
+    pref = ["bbob-d40", "bbob-d160", "cornn-relu", "cornn-tanh", "mnist-relu", "mnist-tanh", "gaab"]
     draw_order = [g for g in pref if g in present] + [g for g in present if g not in pref]
     for g in draw_order:
         s = pp[pp.grp == g]
-        axM.scatter(s.pc1, s.pc2, c=COL[g], marker=MARK[g], s=46, alpha=0.82,
-                    edgecolors="white", linewidths=0.6, zorder=3, label=label[g])
+        axM.scatter(
+            s.pc1,
+            s.pc2,
+            c=COL[g],
+            marker=MARK[g],
+            s=46,
+            alpha=0.82,
+            edgecolors="white",
+            linewidths=0.6,
+            zorder=3,
+            label=label[g],
+        )
     axM.set_xlabel(f"PC1 ({var[0]:.0f}% of ELA variance)", color=TXT)
     axM.set_ylabel(f"PC2 ({var[1]:.0f}%)", color=TXT)
-    axM.set_title("ELA feature space (PCA) by benchmark suite",
-                  fontweight="bold", color=TXT, loc="left", fontsize=11.5)
+    axM.set_title(
+        "ELA feature space (PCA) by benchmark suite",
+        fontweight="bold",
+        color=TXT,
+        loc="left",
+        fontsize=11.5,
+    )
     axM.legend(frameon=False, fontsize=8.5, loc="best")
     for sp in ("top", "right"):
         axM.spines[sp].set_visible(False)
@@ -144,8 +180,9 @@ def figure(pp, var, spread, top, suites, out: Path):
         ax.set_xticks(range(1, len(sorder) + 1))
         ax.set_xticklabels([slabel[s] for s in sorder])
         ax.set_ylabel(feat, color=TXT, fontsize=9)
-        ax.set_title(f"ELA feature by suite: {feat}", fontweight="bold",
-                     color=TXT, loc="left", fontsize=10.5)
+        ax.set_title(
+            f"ELA feature by suite: {feat}", fontweight="bold", color=TXT, loc="left", fontsize=10.5
+        )
         for sp in ("top", "right"):
             ax.spines[sp].set_visible(False)
         ax.grid(True, axis="y", color=GRID, lw=0.8, zorder=0)
@@ -171,7 +208,7 @@ def main():
         print(f"  {a:12s} <-> {b:12s} : {v:.2f}")
     print("within-group spread (sd):")
     for g, v in sorted(spread.items()):
-        print(f"  {g:12s} : {v:.2f}  (n={(pp.grp==g).sum()})")
+        print(f"  {g:12s} : {v:.2f}  (n={(pp.grp == g).sum()})")
     print("top separating features:", ", ".join(top[:4]))
     figure(pp, var, spread, top, suites, r / "suite_landscape.png")
 

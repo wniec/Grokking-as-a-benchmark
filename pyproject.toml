@@ -18,7 +18,7 @@ bench = ["nevergrad>=1.0"]
 # Local analysis of downloaded HPC data (scripts/analyze.py): reads CSVs + runs
 # the differentiable landscape probes. No bench-atlas needed on the laptop.
 analysis = ["scikit-learn>=1.2", "scipy>=1.10"]
-dev = ["pytest>=7.4"]
+dev = ["pytest>=7.4", "ruff>=0.8"]
 
 [project.scripts]
 gaab = "gaab.cli:main"
@@ -36,3 +36,39 @@ addopts = "-q"
 markers = [
     "slow: end-to-end runs that take tens of seconds (deselect with '-m \"not slow\"')",
 ]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "UP",  # pyupgrade
+    "SIM", # flake8-simplify
+    "C4",  # flake8-comprehensions
+    "NPY", # numpy-specific rules
+]
+ignore = [
+    "E741", # ambiguous names (l, I) are idiomatic in the math-heavy code
+    "B905", # zip() without strict= -- lengths are matched by construction
+    "C408", # dict(a=1) keyword calls read fine for config/kwargs blobs
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B018"]
+
+[tool.ruff.lint.flake8-bugbear]
+# Frozen settings dataclasses are safe as argument defaults.
+extend-immutable-calls = [
+    "gaab.screening.AdamSettings",
+    "gaab.globalmin.records.GateSettings",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["gaab"]

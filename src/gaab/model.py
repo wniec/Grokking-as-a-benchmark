@@ -63,9 +63,7 @@ def _act_grad(name: str, z: np.ndarray, a: np.ndarray) -> np.ndarray:
         c = 0.7978845608028654
         inner = c * (z + 0.044715 * z**3)
         t = np.tanh(inner)
-        return 0.5 * (1.0 + t) + 0.5 * z * (1.0 - t * t) * c * (
-            1.0 + 3 * 0.044715 * z**2
-        )
+        return 0.5 * (1.0 + t) + 0.5 * z * (1.0 - t * t) * c * (1.0 + 3 * 0.044715 * z**2)
     if name == "quad":
         return 2.0 * z
     raise ValueError(f"Unknown activation {name!r}.")
@@ -150,9 +148,7 @@ class GrokkingMLP:
         self.blocks.append(_Block(name, shape, self._cursor, fan_in))
         self._cursor += int(np.prod(shape))
 
-    def _add_matrix(
-        self, name: str, shape: tuple[int, int], fan_in: int, factorize: bool
-    ) -> None:
+    def _add_matrix(self, name: str, shape: tuple[int, int], fan_in: int, factorize: bool) -> None:
         """Store ``shape`` either densely or as a rank-r product ``U @ V``."""
         r = self.config.rank
         m, n = shape

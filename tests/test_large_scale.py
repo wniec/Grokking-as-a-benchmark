@@ -6,8 +6,8 @@ structure that a diagonal covariance cannot, at a cost that stays well under
 full CMA-ES's O(n^2) per sample.
 """
 
-import numpy as np
 import ioh
+import numpy as np
 import pytest
 
 from gaab.optimizers import (
@@ -56,9 +56,7 @@ def solve(name, problem, budget, seed, sigma0=2.0):
 
 
 def median_over_seeds(name, n, budget, seeds=(0, 1, 2), **kw):
-    return float(
-        np.median([solve(name, quadratic(n, seed=s, **kw), budget, s) for s in seeds])
-    )
+    return float(np.median([solve(name, quadratic(n, seed=s, **kw), budget, s) for s in seeds]))
 
 
 @pytest.mark.parametrize("name", CMA_FAMILY)
@@ -126,7 +124,7 @@ def test_memory_size_does_not_change_the_contract(name):
 
 
 def test_large_scale_registry_is_accurate():
-    assert LARGE_SCALE <= set(OPTIMIZERS)
+    assert set(OPTIMIZERS) >= LARGE_SCALE
     assert {"lm_cma_es", "lm_ma_es", "sep_cma_es", "sep_nes"} <= LARGE_SCALE
     assert "cma_es" not in LARGE_SCALE  # full O(n^2) covariance is not large-scale
 
@@ -144,7 +142,7 @@ def test_optional_large_scale_methods_are_flagged():
 
 def test_cholesky_memory_inverts_its_own_transform():
     """``Ainv(A z) == z`` is what makes the stored directions meaningful."""
-    from gaab.optimizers import _CholeskyMemory
+    from gaab.optimizers.limited_memory import _CholeskyMemory
 
     rng = np.random.default_rng(0)
     n = 24
@@ -158,7 +156,7 @@ def test_cholesky_memory_inverts_its_own_transform():
 
 
 def test_cholesky_memory_evicts_the_most_redundant_direction():
-    from gaab.optimizers import _CholeskyMemory
+    from gaab.optimizers.limited_memory import _CholeskyMemory
 
     rng = np.random.default_rng(1)
     memory = _CholeskyMemory(8, memory=3, c_1=0.05)
@@ -170,7 +168,7 @@ def test_cholesky_memory_evicts_the_most_redundant_direction():
 
 
 def test_cholesky_memory_ignores_a_degenerate_direction():
-    from gaab.optimizers import _CholeskyMemory
+    from gaab.optimizers.limited_memory import _CholeskyMemory
 
     memory = _CholeskyMemory(8, memory=3, c_1=0.05)
     memory.update(np.zeros(8), 0, n_steps=1)

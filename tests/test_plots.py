@@ -9,9 +9,7 @@ import pytest  # noqa: E402
 from gaab import plots  # noqa: E402
 
 
-def fake_curves(
-    optimizers=("cma_es", "pso"), problems=("GaaB_add_p7_a", "GaaB_add_p11_b")
-):
+def fake_curves(optimizers=("cma_es", "pso"), problems=("GaaB_add_p7_a", "GaaB_add_p11_b")):
     rng = np.random.default_rng(0)
     rows = []
     for opt in optimizers:
@@ -26,9 +24,7 @@ def fake_curves(
                             "run": run,
                             "n_variables": 100 * (i + 1),
                             "evaluations": int(t),
-                            "objective": float(
-                                2.0 / (1 + t / 100) + 0.01 * rng.random()
-                            ),
+                            "objective": float(2.0 / (1 + t / 100) + 0.01 * rng.random()),
                             "train_accuracy": float(min(1.0, t / 500)),
                             "test_accuracy": float(min(1.0, t / 900)),
                         }

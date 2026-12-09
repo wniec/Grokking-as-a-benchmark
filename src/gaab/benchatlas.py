@@ -53,18 +53,12 @@ def _build_objective(spec: ProblemSpec, instance: int):
     optional random-subspace projection) but returns the plain-NumPy objective,
     which is picklable and all these analyses need.
     """
-    data = make_dataset(
-        p=spec.p, op=spec.op, train_frac=spec.train_frac, seed=int(instance)
-    )
-    objective: Any = GrokkingObjective(
-        spec.model_config, data, reg_strength=spec.reg_strength
-    )
+    data = make_dataset(p=spec.p, op=spec.op, train_frac=spec.train_frac, seed=int(instance))
+    objective: Any = GrokkingObjective(spec.model_config, data, reg_strength=spec.reg_strength)
     if spec.projection_dim is not None:
         from gaab.projection import ProjectedObjective
 
-        objective = ProjectedObjective(
-            objective, dim=spec.projection_dim, seed=int(instance)
-        )
+        objective = ProjectedObjective(objective, dim=spec.projection_dim, seed=int(instance))
     return objective
 
 
@@ -118,9 +112,7 @@ class _GaabTestAccuracy(_SpecCallable):
         return np.array([float(obj.metrics(row).test_accuracy) for row in x], dtype=float)
 
 
-def to_problem(
-    spec: ProblemSpec, instance: int = 1, suite_name: str = "gaab"
-) -> "Problem":
+def to_problem(spec: ProblemSpec, instance: int = 1, suite_name: str = "gaab") -> Problem:
     """Adapt one ``(spec, instance)`` pair to a ``bench_atlas`` problem.
 
     The identifier is ``(suite_name, spec.stable_id, instance, n_variables)``.
@@ -146,7 +138,7 @@ def to_problem(
     )
 
 
-def suite(gsuite: GrokkingSuite, suite_name: str = "gaab") -> list["Problem"]:
+def suite(gsuite: GrokkingSuite, suite_name: str = "gaab") -> list[Problem]:
     """Adapt a whole :class:`~gaab.problem.GrokkingSuite` to a problem list.
 
     Honors per-spec curated instances (:meth:`GrokkingSuite.instances_for`), so

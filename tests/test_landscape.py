@@ -31,9 +31,7 @@ class Quadratic:
 def indefinite_quadratic(n=10, n_negative=3, seed=0):
     rng = np.random.default_rng(seed)
     Q = np.linalg.qr(rng.standard_normal((n, n)))[0]
-    eig = np.concatenate(
-        [-np.linspace(0.5, 3, n_negative), np.linspace(0.5, 5, n - n_negative)]
-    )
+    eig = np.concatenate([-np.linspace(0.5, 3, n_negative), np.linspace(0.5, 5, n - n_negative)])
     A = Q @ np.diag(eig) @ Q.T
     return Quadratic(0.5 * (A + A.T), rng.standard_normal(n)), eig
 
@@ -71,13 +69,9 @@ def test_spectrum_counts_flat_directions():
 
 
 def test_find_critical_point_reaches_a_known_saddle():
-    q, _ = indefinite_quadratic(
-        12, n_negative=3, seed=4
-    )  # nonsingular -> unique critical point
+    q, _ = indefinite_quadratic(12, n_negative=3, seed=4)  # nonsingular -> unique critical point
     true_star = np.linalg.solve(q.A, -q.b)
-    cp = L.find_critical_point(
-        q, np.random.default_rng(0).standard_normal(12) * 0.5, steps=400
-    )
+    cp = L.find_critical_point(q, np.random.default_rng(0).standard_normal(12) * 0.5, steps=400)
     assert cp.grad_norm < 1e-2
     assert np.linalg.norm(cp.theta - true_star) < 1e-2
     assert L.spectrum(L.hessian(q, cp.theta)).n_negative == 3
@@ -134,9 +128,7 @@ def test_trajectory_pca_plane_recovers_the_path_plane():
     iterates = np.zeros((40, 4))
     iterates[:, :2] = coords
     q = Quadratic(np.diag([1.0, 1.0, 1.0, 1.0]), np.zeros(4))
-    xs, ys, Z, path_xy, var_ratio = L.trajectory_pca_plane(
-        q, iterates, center=np.zeros(4), n=15
-    )
+    xs, ys, Z, path_xy, var_ratio = L.trajectory_pca_plane(q, iterates, center=np.zeros(4), n=15)
     assert var_ratio == pytest.approx(1.0, abs=1e-6)  # path is exactly 2D
     assert path_xy.shape == (40, 2)
     assert Z.shape == (15, 15) and np.all(np.isfinite(Z))

@@ -34,6 +34,9 @@ import pandas as pd
 sys.path.insert(0, "src")
 
 
+from landscape_probes_plot import plot_landscape  # noqa: E402
+
+
 # --------------------------------------------------------------------------- #
 # Problem wrappers: a uniform (f, loss_and_grad, test_acc, lb, ub, n) interface
 # --------------------------------------------------------------------------- #
@@ -56,29 +59,44 @@ def gaab_probes(sample):
         spec = specs[i]
         inst = suite.instances_for(spec)[0]
         obj = benchatlas._build_objective(spec, inst)  # plain GrokkingObjective
-        out.append(_Probe(spec.name, "gaab", spec.n_variables,
-                          f=lambda t, o=obj: float(o(t)),
-                          lg=lambda t, o=obj: o.loss_and_grad(t),
-                          test_acc=lambda t, o=obj: float(o.metrics(t).test_accuracy),
-                          lb=spec.lb, ub=spec.ub))
+        out.append(
+            _Probe(
+                spec.name,
+                "gaab",
+                spec.n_variables,
+                f=lambda t, o=obj: float(o(t)),
+                lg=lambda t, o=obj: o.loss_and_grad(t),
+                test_acc=lambda t, o=obj: float(o.metrics(t).test_accuracy),
+                lb=spec.lb,
+                ub=spec.ub,
+            )
+        )
     return out
 
 
 def mnist_probes(sample):
     from gaab.mnist_bench import _MnistObjective, default_specs
 
-    specs = sorted(default_specs(),
-                   key=lambda s: (s.n_classes, s.hidden_dim, s.activation, s.reg_strength))
+    specs = sorted(
+        default_specs(), key=lambda s: (s.n_classes, s.hidden_dim, s.activation, s.reg_strength)
+    )
     idx = np.linspace(0, len(specs) - 1, sample).round().astype(int)
     out = []
     for i in dict.fromkeys(idx):
         spec = specs[i]
         obj = _MnistObjective(spec, 1)
-        out.append(_Probe(spec.name, "mnist", spec.n_variables,
-                          f=lambda t, o=obj: float(o(t)),
-                          lg=lambda t, o=obj: o.loss_and_grad(t),
-                          test_acc=lambda t, o=obj: float(o.test_accuracy(t)),
-                          lb=spec.lb, ub=spec.ub))
+        out.append(
+            _Probe(
+                spec.name,
+                "mnist",
+                spec.n_variables,
+                f=lambda t, o=obj: float(o(t)),
+                lg=lambda t, o=obj: o.loss_and_grad(t),
+                test_acc=lambda t, o=obj: float(o.test_accuracy(t)),
+                lb=spec.lb,
+                ub=spec.ub,
+            )
+        )
     return out
 
 
@@ -101,7 +119,7 @@ def adam_descent(lg, x0, lb, ub, steps, lr=0.08):
         fs[t - 1] = f
         m = b1 * m + (1 - b1) * g
         v = b2 * v + (1 - b2) * g * g
-        x = x - lr * (m / (1 - b1 ** t)) / (np.sqrt(v / (1 - b2 ** t)) + eps)
+        x = x - lr * (m / (1 - b1**t)) / (np.sqrt(v / (1 - b2**t)) + eps)
         np.clip(x, lb, ub, out=x)
     total_drop = fs[0] - fs[-1]
     if total_drop > 1e-9:
@@ -114,11 +132,18 @@ def adam_descent(lg, x0, lb, ub, steps, lr=0.08):
 
 def find_minima(p: _Probe, restarts, steps, rng):
     rows = []
-    for r in range(restarts):
+    for _r in range(restarts):
         x0 = rng.uniform(p.lb, p.ub, p.dim)
         x, gnorm, plateau = adam_descent(p.lg, x0, p.lb, p.ub, steps)
-        rows.append({"obj": p.f(x), "test_acc": p.test_acc(x),
-                     "grad_norm": gnorm, "plateau_frac": plateau, "x": x})
+        rows.append(
+            {
+                "obj": p.f(x),
+                "test_acc": p.test_acc(x),
+                "grad_norm": gnorm,
+                "plateau_frac": plateau,
+                "x": x,
+            }
+        )
     return rows
 
 
@@ -152,64 +177,12 @@ def basin_flatness(p: _Probe, minima, rng, thr, n_perturb=60, radius=0.05):
     vals = []
     for m in minima:
         x0, f0 = m["x"], m["obj"]
-        within = sum(abs(p.f(np.clip(x0 + rng.normal(0, sigma, p.dim), p.lb, p.ub)) - f0) < thr
-                     for _ in range(n_perturb))
+        within = sum(
+            abs(p.f(np.clip(x0 + rng.normal(0, sigma, p.dim), p.lb, p.ub)) - f0) < thr
+            for _ in range(n_perturb)
+        )
         vals.append(within / n_perturb)
     return float(np.mean(vals)) if vals else float("nan")
-
-
-def plot_landscape(df: pd.DataFrame, out: Path):
-    """Minima generalization (range per problem) + spread + plateau, by suite."""
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    TXT, TXT2, GRID = "#191919", "#666666", "#e6e6e6"
-    SC = {"gaab": "#257de0", "mnist": "#00b894", "cornn": "#6a4ce2", "bbob": "#f2a600"}
-    suites = [s for s in ("gaab", "mnist", "cornn", "bbob") if s in set(df.suite)]
-    plt.rcParams.update({"font.size": 10, "font.family": "DejaVu Sans", "axes.edgecolor": TXT2})
-    fig, ax = plt.subplots(1, 3, figsize=(15.5, 5.2), gridspec_kw={"width_ratios": [1.5, 1, 1]})
-
-    order = pd.concat([df[df.suite == s].sort_values("mean_test_acc") for s in suites]).reset_index(drop=True)
-    x = np.arange(len(order))
-    for xi, (_, r) in zip(x, order.iterrows()):
-        c = SC.get(r.suite, TXT2)
-        ax[0].plot([xi, xi], [r.min_test_acc, r.max_test_acc], color=c, lw=2, alpha=.55, zorder=2)
-        ax[0].scatter(xi, r.mean_test_acc, color=c, s=24, zorder=3, edgecolors="white", linewidths=.5)
-    pos = 0
-    for s in suites:
-        n = (order.suite == s).sum()
-        ax[0].text(pos + n / 2, 1.03, s.upper(), ha="center", color=SC.get(s, TXT), fontweight="bold", fontsize=9)
-        pos += n
-        if pos < len(order):
-            ax[0].axvline(pos - 0.5, color=TXT2, ls=":", lw=1)
-    ax[0].set_ylabel("test accuracy / R^2 at local minima", color=TXT)
-    ax[0].set_xlabel("problem (sorted by mean, within suite)", color=TXT)
-    ax[0].set_title("Generalization of local minima: min-mean-max per problem",
-                    fontweight="bold", color=TXT, loc="left", fontsize=11)
-    ax[0].set_ylim(0, 1.08); ax[0].set_xticks([])
-    for sp in ("top", "right"): ax[0].spines[sp].set_visible(False)
-    ax[0].grid(True, axis="y", color=GRID, lw=.8, zorder=0); ax[0].set_axisbelow(True)
-
-    def violin(a, col, title, ylab):
-        data = [df[df.suite == s][col].values for s in suites]
-        parts = a.violinplot(data, showmedians=True, showextrema=False)
-        for pc, s in zip(parts["bodies"], suites): pc.set_facecolor(SC.get(s, TXT2)); pc.set_alpha(.55)
-        parts["cmedians"].set_color(TXT)
-        for i, s in enumerate(suites, 1):
-            arr = df[df.suite == s][col].values
-            a.scatter(np.random.default_rng(i).normal(i, .04, len(arr)), arr, s=12, color=TXT2, alpha=.5, zorder=4, edgecolors="none")
-        a.set_xticks(range(1, len(suites) + 1)); a.set_xticklabels([s.upper() for s in suites])
-        a.set_ylabel(ylab, color=TXT); a.set_title(title, fontweight="bold", color=TXT, loc="left", fontsize=11)
-        for sp in ("top", "right"): a.spines[sp].set_visible(False)
-        a.grid(True, axis="y", color=GRID, lw=.8, zorder=0); a.set_axisbelow(True)
-
-    violin(ax[1], "std_test_acc", "Spread of minima generalization\n(within a problem)", "std across minima")
-    violin(ax[2], "plateau_frac", "Optimization time on a plateau", "fraction of Adam steps on a plateau")
-    fig.tight_layout()
-    fig.savefig(out, dpi=150, bbox_inches="tight", facecolor="white")
-    plt.close(fig)
-    print("wrote", out)
 
 
 def main():
@@ -223,9 +196,11 @@ def main():
     args = ap.parse_args()
 
     probes = gaab_probes(args.gaab_sample) + mnist_probes(args.mnist_sample)
-    print(f"{len(probes)} problems "
-          f"(gaab d={[p.dim for p in probes if p.suite=='gaab']}, "
-          f"mnist d={[p.dim for p in probes if p.suite=='mnist']})")
+    print(
+        f"{len(probes)} problems "
+        f"(gaab d={[p.dim for p in probes if p.suite == 'gaab']}, "
+        f"mnist d={[p.dim for p in probes if p.suite == 'mnist']})"
+    )
 
     rng = np.random.default_rng(args.seed)
     rows = []
@@ -235,23 +210,32 @@ def main():
         use = conv if conv else minima
         neut, _ = neutrality(p, rng)
         tacc = np.array([m["test_acc"] for m in use])
-        rows.append({
-            "problem": p.name, "suite": p.suite, "dim": p.dim,
-            "n_restarts": len(minima), "n_converged": len(conv),
-            "n_distinct_minima": count_distinct(use),
-            "mean_test_acc": float(tacc.mean()), "std_test_acc": float(tacc.std()),
-            "min_test_acc": float(tacc.min()), "max_test_acc": float(tacc.max()),
-            "best_obj": float(min(m["obj"] for m in use)),
-            "grad_at_min": float(np.mean([m["grad_norm"] for m in use])),
-            "plateau_frac": float(np.mean([m["plateau_frac"] for m in use])),
-            "neutrality": neut,
-        })
+        rows.append(
+            {
+                "problem": p.name,
+                "suite": p.suite,
+                "dim": p.dim,
+                "n_restarts": len(minima),
+                "n_converged": len(conv),
+                "n_distinct_minima": count_distinct(use),
+                "mean_test_acc": float(tacc.mean()),
+                "std_test_acc": float(tacc.std()),
+                "min_test_acc": float(tacc.min()),
+                "max_test_acc": float(tacc.max()),
+                "best_obj": float(min(m["obj"] for m in use)),
+                "grad_at_min": float(np.mean([m["grad_norm"] for m in use])),
+                "plateau_frac": float(np.mean([m["plateau_frac"] for m in use])),
+                "neutrality": neut,
+            }
+        )
         r = rows[-1]
-        print(f"[{i+1}/{len(probes)}] {p.suite:5s} d={p.dim:3d} "
-              f"minima={r['n_distinct_minima']:2d} "
-              f"gen={r['mean_test_acc']:.2f}+-{r['std_test_acc']:.2f} "
-              f"[{r['min_test_acc']:.2f},{r['max_test_acc']:.2f}] "
-              f"plateau={r['plateau_frac']:.2f} neutral={neut:.2f}")
+        print(
+            f"[{i + 1}/{len(probes)}] {p.suite:5s} d={p.dim:3d} "
+            f"minima={r['n_distinct_minima']:2d} "
+            f"gen={r['mean_test_acc']:.2f}+-{r['std_test_acc']:.2f} "
+            f"[{r['min_test_acc']:.2f},{r['max_test_acc']:.2f}] "
+            f"plateau={r['plateau_frac']:.2f} neutral={neut:.2f}"
+        )
 
     df = pd.DataFrame(rows)
     out = Path(args.out)
@@ -268,7 +252,8 @@ def main():
         worst_minimum_gen=("min_test_acc", "mean"),
         best_minimum_gen=("max_test_acc", "mean"),
         plateau_frac=("plateau_frac", "mean"),
-        neutrality=("neutrality", "mean"))
+        neutrality=("neutrality", "mean"),
+    )
     print(agg.round(3).to_string())
     print(f"\nwrote {out}/landscape_probes.csv")
 

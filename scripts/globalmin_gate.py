@@ -27,9 +27,7 @@ import argparse
 import os
 import sys
 
-sys.path.insert(
-    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
-)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
 from gaab.globalmin import GateSettings, filter_by_globalmin, gate_specs  # noqa: E402
 from gaab.problem import GrokkingSuite  # noqa: E402
@@ -54,9 +52,7 @@ def main(argv=None) -> int:
         default=4,
         help="explicitly constructed memorizers per (spec, instance)",
     )
-    parser.add_argument(
-        "--steps", type=int, default=60_000, help="Adam steps per descent"
-    )
+    parser.add_argument("--steps", type=int, default=60_000, help="Adam steps per descent")
     parser.add_argument(
         "--margin",
         type=float,

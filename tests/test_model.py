@@ -19,9 +19,7 @@ def test_low_rank_shrinks_when_rank_is_below_the_bottleneck():
 
 
 def test_rank_at_or_above_the_bottleneck_degenerates_to_dense():
-    cfg = ModelConfig(
-        p=11, embed_dim=8, hidden_dim=32, rank=64, rank_targets=("W1", "W2")
-    )
+    cfg = ModelConfig(p=11, embed_dim=8, hidden_dim=32, rank=64, rank_targets=("W1", "W2"))
     model = GrokkingMLP(cfg)
     assert model.n_params == _dense_size(cfg)
     assert not model.is_factorized("W1")
@@ -110,9 +108,9 @@ def test_gradient_matches_finite_differences(activation, rank, targets):
         plus, minus = theta.copy(), theta.copy()
         plus[i] += eps
         minus[i] -= eps
-        numeric = (
-            model.loss_and_grad(plus, *args)[0] - model.loss_and_grad(minus, *args)[0]
-        ) / (2 * eps)
+        numeric = (model.loss_and_grad(plus, *args)[0] - model.loss_and_grad(minus, *args)[0]) / (
+            2 * eps
+        )
         assert numeric == pytest.approx(grad[i], abs=1e-6)
 
 

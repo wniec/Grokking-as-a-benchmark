@@ -41,9 +41,7 @@ def test_candidate_grid_spans_the_documented_knobs():
 
 
 def test_max_variables_filters():
-    assert all(
-        s.n_variables <= 120 for s in candidate_specs("default", max_variables=120)
-    )
+    assert all(s.n_variables <= 120 for s in candidate_specs("default", max_variables=120))
 
 
 def test_overrides_narrow_the_grid():
@@ -88,9 +86,7 @@ def test_cli_suite_describes_the_shipped_suite(capsys):
 
 def test_cli_run_and_analyze_end_to_end(tmp_path, capsys):
     suite_path = tmp_path / "suite.json"
-    spec = ProblemSpec(
-        p=7, embed_dim=4, hidden_dim=8, reg_strength=0.5, activation="quad"
-    )
+    spec = ProblemSpec(p=7, embed_dim=4, hidden_dim=8, reg_strength=0.5, activation="quad")
     GrokkingSuite([spec], instances=[1]).save(str(suite_path))
 
     out_dir = tmp_path / "bench"

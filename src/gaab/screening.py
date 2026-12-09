@@ -25,8 +25,8 @@ later.  ``delay_ratio = t_gen / t_fit`` quantifies "much later".
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass
-from typing import Sequence
 
 import numpy as np
 
@@ -43,7 +43,7 @@ VERDICTS = (
 )
 
 
-@dataclass
+@dataclass(frozen=True)
 class AdamSettings:
     """Reference-optimizer settings.  Shared by every screened problem."""
 
@@ -110,9 +110,7 @@ def adam_trajectory(
     return theta, trace
 
 
-def _first_step(
-    trace: Sequence[dict[str, float]], key: str, threshold: float
-) -> int | None:
+def _first_step(trace: Sequence[dict[str, float]], key: str, threshold: float) -> int | None:
     for row in trace:
         if row[key] >= threshold:
             return int(row["step"])
@@ -179,9 +177,7 @@ def screen_problem(
         delay_ratio=ratio,
         final_train_accuracy=float(last.get("train_accuracy", float("nan"))),
         final_test_accuracy=float(last.get("test_accuracy", float("nan"))),
-        best_test_accuracy=float(
-            max((r["test_accuracy"] for r in trace), default=float("nan"))
-        ),
+        best_test_accuracy=float(max((r["test_accuracy"] for r in trace), default=float("nan"))),
         final_objective=float(last.get("objective", float("nan"))),
         verdict=verdict,
     )
@@ -214,9 +210,7 @@ def screen_specs(
 
     thresholds = (train_threshold, test_threshold, early_factor)
     payloads = [
-        (spec.to_dict(), instance, settings, thresholds)
-        for spec in specs
-        for instance in instances
+        (spec.to_dict(), instance, settings, thresholds) for spec in specs for instance in instances
     ]
     rows = []
     for done, row in enumerate(map_unordered(_screen_worker, payloads, jobs), start=1):
@@ -281,11 +275,7 @@ def filter_specs(
     spec_instances: dict[str, list[int]] = {}
     for name in keep_names:
         rows = reports[reports["problem"] == name]
-        chosen = (
-            rows.loc[rows["is_grokking"], "instance"]
-            if instance_level
-            else rows["instance"]
-        )
+        chosen = rows.loc[rows["is_grokking"], "instance"] if instance_level else rows["instance"]
         spec_instances[name] = sorted(int(i) for i in chosen)
 
     summary["kept_instances"] = summary["problem"].map(

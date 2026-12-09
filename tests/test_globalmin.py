@@ -1,4 +1,3 @@
-import numpy as np
 import pandas as pd
 import pytest
 
@@ -89,9 +88,7 @@ def test_unfit_candidates_do_not_count_as_minima():
 
 
 def test_gate_problem_smoke():
-    spec = ProblemSpec(
-        p=7, embed_dim=4, hidden_dim=16, activation="quad", reg_strength=1e-3
-    )
+    spec = ProblemSpec(p=7, embed_dim=4, hidden_dim=16, activation="quad", reg_strength=1e-3)
     report = gate_problem(spec, instance=1, settings=FAST, gate=TINY)
     assert report.verdict in GLOBAL_VERDICTS
     assert report.problem == spec.name
@@ -100,9 +97,7 @@ def test_gate_problem_smoke():
 
 
 def test_collect_candidates_tags_and_counts():
-    spec = ProblemSpec(
-        p=7, embed_dim=4, hidden_dim=16, activation="quad", reg_strength=1e-3
-    )
+    spec = ProblemSpec(p=7, embed_dim=4, hidden_dim=16, activation="quad", reg_strength=1e-3)
     candidates = collect_candidates(spec, instance=1, settings=FAST, gate=TINY)
     assert len(candidates) == 1 + TINY.n_restarts + TINY.n_memorizers
     assert {c.source for c in candidates} <= {"reference", "restart", "memorizer"}

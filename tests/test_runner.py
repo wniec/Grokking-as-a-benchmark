@@ -6,9 +6,7 @@ from gaab.problem import GrokkingProblem, GrokkingSuite, ProblemSpec
 from gaab.runner import RunConfig, _run_seed, run_single, run_suite
 
 SPEC = ProblemSpec(p=7, embed_dim=4, hidden_dim=8, reg_strength=0.5, activation="quad")
-CONFIG = RunConfig(
-    optimizers=["local_random_search"], budget=200, repetitions=2, curve_points=20
-)
+CONFIG = RunConfig(optimizers=["local_random_search"], budget=200, repetitions=2, curve_points=20)
 
 
 def test_run_single_returns_a_row_and_a_curve():
@@ -74,9 +72,7 @@ def test_run_suite_writes_every_csv(tmp_path):
 
 def test_run_suite_honours_per_spec_instances(tmp_path):
     suite = GrokkingSuite([SPEC], instances=[1, 2], spec_instances={SPEC.name: [2]})
-    config = RunConfig(
-        optimizers=["random_search"], budget=100, repetitions=1, curve_points=10
-    )
+    config = RunConfig(optimizers=["random_search"], budget=100, repetitions=1, curve_points=10)
     runs, _ = run_suite(suite, config, output_dir=str(tmp_path), verbose=False)
     assert list(runs["instance"]) == [2]
 
@@ -128,9 +124,7 @@ def test_ioh_logging_falls_back_to_serial(tmp_path, capsys):
 
 def test_parallel_and_serial_agree(tmp_path):
     suite = GrokkingSuite([SPEC], instances=[1, 2])
-    base = dict(
-        optimizers=["random_search"], budget=120, repetitions=1, curve_points=10
-    )
+    base = dict(optimizers=["random_search"], budget=120, repetitions=1, curve_points=10)
     serial, _ = run_suite(
         suite, RunConfig(jobs=1, **base), output_dir=str(tmp_path / "s"), verbose=False
     )

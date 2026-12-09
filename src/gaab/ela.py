@@ -28,7 +28,8 @@ module only when you actually want ELA features::
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Callable
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -74,8 +75,7 @@ def _require_pflacco() -> None:
         import pflacco  # noqa: F401
     except ImportError as exc:  # pragma: no cover - environment dependent
         raise ImportError(
-            "ELA features require the optional dependency 'pflacco' "
-            "(`uv pip install pflacco`)."
+            "ELA features require the optional dependency 'pflacco' (`uv pip install pflacco`)."
         ) from exc
 
 
@@ -101,7 +101,7 @@ def initial_design(
     n_per_dim: int = DEFAULT_N_PER_DIM,
     seed: int = 0,
     sample_type: str = "lhs",
-) -> tuple["pd.DataFrame", np.ndarray]:
+) -> tuple[pd.DataFrame, np.ndarray]:
     """Sample a space-filling design in the problem's box and evaluate it.
 
     Returns ``(X, y)`` where ``X`` is a pandas DataFrame of shape ``(n, dim)``
@@ -177,9 +177,7 @@ def bbob_problem(fid: int, dim: int, iid: int = 1) -> Any:
     """A BBOB function as an ioh problem, for computing ELA in the same space."""
     import ioh
 
-    return ioh.get_problem(
-        fid, instance=iid, dimension=dim, problem_class=ioh.ProblemClass.BBOB
-    )
+    return ioh.get_problem(fid, instance=iid, dimension=dim, problem_class=ioh.ProblemClass.BBOB)
 
 
 def bbob_features(

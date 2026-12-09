@@ -75,7 +75,7 @@ def test_adam_needs_a_gradient_capable_problem():
 
 
 def test_gradient_based_registry_is_accurate():
-    assert GRADIENT_BASED <= set(OPTIMIZERS)
+    assert set(OPTIMIZERS) >= GRADIENT_BASED
     assert "adam" in GRADIENT_BASED
     assert "cma_es" not in GRADIENT_BASED
 

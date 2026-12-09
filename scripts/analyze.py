@@ -36,14 +36,20 @@ def run(script: str, *args: str) -> bool:
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--results", default="results/atlas",
-                    help="directory downloaded from hpc/generate_data.slurm")
-    ap.add_argument("--no-probes", action="store_true",
-                    help="skip the local landscape-probe experiment (minima/plateaus)")
-    ap.add_argument("--quick", action="store_true",
-                    help="fast, lower-resolution landscape probe")
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument(
+        "--results",
+        default="results/atlas",
+        help="directory downloaded from hpc/generate_data.slurm",
+    )
+    ap.add_argument(
+        "--no-probes",
+        action="store_true",
+        help="skip the local landscape-probe experiment (minima/plateaus)",
+    )
+    ap.add_argument("--quick", action="store_true", help="fast, lower-resolution landscape probe")
     ap.add_argument("--gaab-sample", type=int, default=12)
     ap.add_argument("--mnist-sample", type=int, default=12)
     args = ap.parse_args()
@@ -63,10 +69,19 @@ def main():
     # 3) local, from-scratch landscape probes (multistart minima + plateaus)
     if not args.no_probes:
         restarts, steps = (12, 400) if args.quick else (40, 1500)
-        if run("landscape_probes.py",
-               "--gaab-sample", args.gaab_sample, "--mnist-sample", args.mnist_sample,
-               "--restarts", restarts, "--steps", steps,
-               "--out", r / "landscape"):
+        if run(
+            "landscape_probes.py",
+            "--gaab-sample",
+            args.gaab_sample,
+            "--mnist-sample",
+            args.mnist_sample,
+            "--restarts",
+            restarts,
+            "--steps",
+            steps,
+            "--out",
+            r / "landscape",
+        ):
             outputs.append(r / "landscape" / "landscape_minima_plateaus.png")
 
     print("\n" + "=" * 70 + "\nwrote:")

@@ -55,8 +55,10 @@ class MnistSpec:
 
     @property
     def name(self) -> str:
-        return (f"MNIST_c{self.n_classes}_h{self.hidden_dim}_{self.activation}"
-                f"_reg{self.reg_strength:g}_tf{self.train_frac:g}")
+        return (
+            f"MNIST_c{self.n_classes}_h{self.hidden_dim}_{self.activation}"
+            f"_reg{self.reg_strength:g}_tf{self.train_frac:g}"
+        )
 
     @property
     def stable_id(self) -> int:
@@ -113,10 +115,13 @@ class _MnistObjective:
         s = self.spec
         d, h, c = s.n_inputs, s.hidden_dim, s.n_classes
         i = 0
-        W1 = theta[i:i + d * h].reshape(d, h); i += d * h
-        b1 = theta[i:i + h]; i += h
-        W2 = theta[i:i + h * c].reshape(h, c); i += h * c
-        b2 = theta[i:i + c]
+        W1 = theta[i : i + d * h].reshape(d, h)
+        i += d * h
+        b1 = theta[i : i + h]
+        i += h
+        W2 = theta[i : i + h * c].reshape(h, c)
+        i += h * c
+        b2 = theta[i : i + c]
         return W1, b1, W2, b2
 
     def _logits(self, X: np.ndarray, theta: np.ndarray) -> np.ndarray:
@@ -157,7 +162,7 @@ class _MnistObjective:
         db1 = dpre.sum(0)
         grad = np.concatenate([dW1.ravel(), db1, dW2.ravel(), db2])
         if self.spec.reg_strength:
-            ce += self.spec.reg_strength * float(np.mean(theta ** 2))
+            ce += self.spec.reg_strength * float(np.mean(theta**2))
             grad = grad + (2.0 * self.spec.reg_strength / theta.size) * theta
         return ce, grad
 
@@ -192,14 +197,23 @@ class _TestAccuracy:
         return np.array([self.obj.test_accuracy(row) for row in x], dtype=float)
 
 
-def to_problem(spec: MnistSpec, instance: int = 1, suite_name: str = "mnist") -> "Problem":
+def to_problem(spec: MnistSpec, instance: int = 1, suite_name: str = "mnist") -> Problem:
     """Adapt one ``(spec, instance)`` pair to a ``bench_atlas`` problem (box -> [0,1]^d)."""
     from bench_atlas.problems import ProblemId, from_function
 
-    pid = ProblemId(suite=suite_name, function=int(spec.stable_id),
-                    instance=int(instance), dimension=int(spec.n_variables))
-    return from_function(_VecObjective(spec, instance), id=pid,
-                         lb=spec.lb, ub=spec.ub, name=f"{spec.name}_i{int(instance)}")
+    pid = ProblemId(
+        suite=suite_name,
+        function=int(spec.stable_id),
+        instance=int(instance),
+        dimension=int(spec.n_variables),
+    )
+    return from_function(
+        _VecObjective(spec, instance),
+        id=pid,
+        lb=spec.lb,
+        ub=spec.ub,
+        name=f"{spec.name}_i{int(instance)}",
+    )
 
 
 def generalization_probe(spec: MnistSpec, instance: int = 1) -> _TestAccuracy:
@@ -214,12 +228,18 @@ def default_specs() -> list[MnistSpec]:
         for hidden_dim in (1, 2, 3):
             for activation in ("relu", "tanh"):
                 for reg in (1e-4, 1e-3, 1e-2):
-                    specs.append(MnistSpec(hidden_dim=hidden_dim, n_classes=n_classes,
-                                           activation=activation, reg_strength=reg))
+                    specs.append(
+                        MnistSpec(
+                            hidden_dim=hidden_dim,
+                            n_classes=n_classes,
+                            activation=activation,
+                            reg_strength=reg,
+                        )
+                    )
     return specs
 
 
-def suite(specs=None, instances=(1,), suite_name: str = "mnist") -> list["Problem"]:
+def suite(specs=None, instances=(1,), suite_name: str = "mnist") -> list[Problem]:
     """Adapt a list of specs (default :func:`default_specs`) to a bench_atlas problem list."""
     specs = default_specs() if specs is None else specs
     return [to_problem(s, i, suite_name) for s in specs for i in instances]

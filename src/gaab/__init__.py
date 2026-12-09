@@ -19,17 +19,17 @@ Quick start::
     print(problem.state.current_best.y, problem.test_accuracy)
 """
 
-from gaab.data import ModularArithmeticData, PRIMES, is_prime, make_dataset
+from gaab.data import PRIMES, ModularArithmeticData, is_prime, make_dataset
 from gaab.model import GrokkingMLP, ModelConfig, n_parameters
 from gaab.objective import GrokkingObjective, build_objective
 from gaab.optimizers import OPTIMIZERS, get_optimizer
-from gaab.projection import ProjectedObjective
 from gaab.problem import (
     GrokkingProblem,
     GrokkingSuite,
     IncumbentWatcher,
     ProblemSpec,
 )
+from gaab.projection import ProjectedObjective
 from gaab.suite import candidate_specs, candidate_suite, load_suite
 
 __version__ = "0.1.0"

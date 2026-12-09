@@ -18,117 +18,19 @@ grokking is about *generalization*, which no ordinary objective exposes:
 from __future__ import annotations
 
 import json
-import zlib
-from dataclasses import asdict, dataclass, replace
-from typing import Any, Iterator, Sequence
+from collections.abc import Iterator, Sequence
+from dataclasses import asdict, dataclass
 
 import numpy as np
 
 try:
     import ioh
 except ImportError as exc:  # pragma: no cover - dependency is declared
-    raise ImportError(
-        "gaab requires IOHexperimenter; install it with `pip install ioh`."
-    ) from exc
+    raise ImportError("gaab requires IOHexperimenter; install it with `pip install ioh`.") from exc
 
-from gaab.data import is_prime, make_dataset
-from gaab.model import ModelConfig, n_parameters
+from gaab.data import make_dataset
 from gaab.objective import GrokkingObjective, Metrics
-
-
-@dataclass(frozen=True)
-class ProblemSpec:
-    """A point in the benchmark family: one landscape, before instancing.
-
-    The IOH *instance* id is deliberately not part of the spec -- it selects
-    which pairs are held out and how the reference init is drawn, which is
-    exactly the role instances play for BBOB.
-    """
-
-    p: int = 11
-    embed_dim: int = 8
-    hidden_dim: int = 32
-    rank: int | None = None
-    reg_strength: float = 0.0
-    train_frac: float = 0.5
-    op: str = "add"
-    activation: str = "relu"
-    rank_targets: tuple[str, ...] = ("W1",)
-    projection_dim: int | None = None
-    lb: float = -2.0
-    ub: float = 2.0
-    problem_id: int | None = None
-
-    def __post_init__(self) -> None:
-        if not is_prime(self.p):
-            raise ValueError(f"p must be prime, got {self.p}.")
-        if self.ub <= self.lb:
-            raise ValueError("ub must exceed lb.")
-        if self.projection_dim is not None and self.projection_dim < 1:
-            raise ValueError("projection_dim must be >= 1 or None.")
-
-    @property
-    def model_config(self) -> ModelConfig:
-        return ModelConfig(
-            p=self.p,
-            embed_dim=self.embed_dim,
-            hidden_dim=self.hidden_dim,
-            rank=self.rank,
-            activation=self.activation,
-            rank_targets=tuple(self.rank_targets),
-        )
-
-    @property
-    def n_variables(self) -> int:
-        if self.projection_dim is not None:
-            return int(self.projection_dim)
-        return n_parameters(self.model_config)
-
-    @property
-    def model_n_variables(self) -> int:
-        """The underlying network's parameter count (before any projection)."""
-        return n_parameters(self.model_config)
-
-    @property
-    def name(self) -> str:
-        # The *targets* are part of the identity: a rank-4 W1 and a rank-4
-        # W1+W2 are different landscapes with different dimensions.
-        rank = (
-            "full" if self.rank is None else f"{self.rank}{''.join(self.rank_targets)}"
-        )
-        proj = "" if self.projection_dim is None else f"_proj{self.projection_dim}"
-        return (
-            f"GaaB_{self.op}_p{self.p}_e{self.embed_dim}_h{self.hidden_dim}"
-            f"_r{rank}_reg{self.reg_strength:g}_tf{self.train_frac:g}{proj}"
-        )
-
-    @property
-    def stable_id(self) -> int:
-        """Deterministic small integer id, stable across processes.
-
-        ``hash()`` is salted per interpreter, so CRC32 of the name is used
-        instead -- results CSVs from separate runs have to line up.
-        """
-        if self.problem_id is not None:
-            return int(self.problem_id)
-        return 1 + int(zlib.crc32(self.name.encode())) % 900_000
-
-    def with_id(self, problem_id: int) -> "ProblemSpec":
-        return replace(self, problem_id=problem_id)
-
-    def to_dict(self) -> dict[str, Any]:
-        d = asdict(self)
-        d["name"] = self.name
-        d["n_variables"] = self.n_variables
-        return d
-
-    @classmethod
-    def from_dict(cls, d: dict[str, Any]) -> "ProblemSpec":
-        fields = {f for f in cls.__dataclass_fields__}
-        kwargs = {k: v for k, v in d.items() if k in fields}
-        if "rank_targets" in kwargs:  # JSON round-trips tuples as lists
-            kwargs["rank_targets"] = tuple(kwargs["rank_targets"])
-        return cls(**kwargs)
+from gaab.spec import ProblemSpec
 
 
 @dataclass
@@ -159,12 +61,8 @@ class GrokkingProblem(ioh.problem.RealSingleObjective):
         self.instance_id = int(instance)
         self.track_history = bool(track_history)
 
-        data = make_dataset(
-            p=spec.p, op=spec.op, train_frac=spec.train_frac, seed=self.instance_id
-        )
-        self.objective = GrokkingObjective(
-            spec.model_config, data, reg_strength=spec.reg_strength
-        )
+        data = make_dataset(p=spec.p, op=spec.op, train_frac=spec.train_frac, seed=self.instance_id)
+        self.objective = GrokkingObjective(spec.model_config, data, reg_strength=spec.reg_strength)
         # Optional random-subspace reparameterization: the optimizer then works
         # in ``projection_dim`` variables regardless of the network size.  The
         # anchor/projection are seeded by the instance, so instances differ.
@@ -281,8 +179,7 @@ class GrokkingProblem(ioh.problem.RealSingleObjective):
 
     def __repr__(self) -> str:  # pragma: no cover - cosmetic
         return (
-            f"<GrokkingProblem {self.spec.name} instance={self.instance_id} "
-            f"n={self.n_variables}>"
+            f"<GrokkingProblem {self.spec.name} instance={self.instance_id} n={self.n_variables}>"
         )
 
 
@@ -299,7 +196,7 @@ class IncumbentWatcher:
     """
 
     def __init__(self) -> None:
-        self.problem: "GrokkingProblem | None" = None
+        self.problem: GrokkingProblem | None = None
 
     def _value(self, name: str) -> float:
         if self.problem is None:
@@ -336,8 +233,7 @@ class GrokkingSuite:
             raise ValueError("A suite needs at least one spec.")
         # Assign compact ids in declaration order unless a spec pinned its own.
         self.specs = [
-            s if s.problem_id is not None else s.with_id(i + 1)
-            for i, s in enumerate(specs)
+            s if s.problem_id is not None else s.with_id(i + 1) for i, s in enumerate(specs)
         ]
         self.instances = list(instances)
         self.track_history = track_history
@@ -374,7 +270,7 @@ class GrokkingSuite:
             )
 
     @classmethod
-    def load(cls, path: str) -> "GrokkingSuite":
+    def load(cls, path: str) -> GrokkingSuite:
         with open(path) as fh:
             payload = json.load(fh)
         return cls(

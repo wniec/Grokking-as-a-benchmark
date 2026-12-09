@@ -76,9 +76,7 @@ def test_reset_clears_state_and_history():
 
 def test_logger_round_trip(tmp_path):
     problem = GrokkingProblem(SPEC)
-    logger = ioh.logger.Analyzer(
-        root=str(tmp_path), folder_name="run", algorithm_name="test"
-    )
+    logger = ioh.logger.Analyzer(root=str(tmp_path), folder_name="run", algorithm_name="test")
     problem.attach_logger(logger)
     logger.watch(problem, list(GrokkingProblem.WATCHED))
     rng = np.random.default_rng(0)

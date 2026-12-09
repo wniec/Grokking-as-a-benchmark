@@ -40,9 +40,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-sys.path.insert(
-    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
-)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
 from gaab.problem import GrokkingSuite  # noqa: E402
 
@@ -108,8 +106,7 @@ def main(argv=None) -> int:
         "--min-keep-fraction",
         type=float,
         default=1.0,
-        help="fraction of a spec's gated instances that must survive "
-        "(default 1.0 = unanimous)",
+        help="fraction of a spec's gated instances that must survive (default 1.0 = unanimous)",
     )
     args = parser.parse_args(argv)
 
@@ -124,9 +121,19 @@ def main(argv=None) -> int:
     os.makedirs(args.out_dir, exist_ok=True)
     quarantine_path = os.path.join(args.out_dir, "refine_quarantine.csv")
     cols = [
-        "problem", "instance", "p", "rank", "reg_strength", "verdict",
-        "best_gen_objective", "best_mem_objective", "rel_margin",
-        "robust_keep", "spec_keep_fraction", "final_keep", "reason",
+        "problem",
+        "instance",
+        "p",
+        "rank",
+        "reg_strength",
+        "verdict",
+        "best_gen_objective",
+        "best_mem_objective",
+        "rel_margin",
+        "robust_keep",
+        "spec_keep_fraction",
+        "final_keep",
+        "reason",
     ]
     detail[cols].to_csv(quarantine_path, index=False)
 
@@ -141,8 +148,10 @@ def main(argv=None) -> int:
     print(f"  quarantined (band < {args.band}):  -{n_band}")
     print(f"  dropped (inconsistent spec):   -{n_inconsistent}")
     print(f"Robust instances kept:      {n_inst}")
-    print(f"Specs: {len(kept_specs)} / {len(suite.specs)} survive "
-          f"(min_keep_fraction={args.min_keep_fraction})")
+    print(
+        f"Specs: {len(kept_specs)} / {len(suite.specs)} survive "
+        f"(min_keep_fraction={args.min_keep_fraction})"
+    )
     print("\nreason breakdown (per instance):")
     print(detail["reason"].value_counts().to_string())
 

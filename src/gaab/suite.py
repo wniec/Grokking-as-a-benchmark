@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import itertools
 import os
-from typing import Sequence
+from collections.abc import Sequence
 
 from gaab.problem import GrokkingSuite, ProblemSpec
 
@@ -236,9 +236,7 @@ def candidate_specs(
     return [s.with_id(i + 1) for i, s in enumerate(specs)]
 
 
-def load_suite(
-    path: str | None = None, instances: Sequence[int] | None = None
-) -> GrokkingSuite:
+def load_suite(path: str | None = None, instances: Sequence[int] | None = None) -> GrokkingSuite:
     """Load the curated suite (default: the shipped ``grokking_v1.json``)."""
     path = path or DEFAULT_SUITE_FILE
     if not os.path.exists(path):
