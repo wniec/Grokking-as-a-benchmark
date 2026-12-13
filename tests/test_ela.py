@@ -33,17 +33,27 @@ def test_meta_excluded_from_defaults():
     assert "meta" in E.ALL_SETS
 
 
-def test_initial_design_shapes_and_box():
+def test_initial_design_samples_the_init_distribution():
+    # GaaB is unconstrained: the design is the init distribution, and X holds
+    # its standard-normal design coordinates (x = init_std * X).
     pr = _tiny_problem()
     d = pr.meta_data.n_variables
-    X, y = E.initial_design(pr, n=40, seed=0)
-    assert X.shape == (40, d)
-    assert y.shape == (40,)
-    lb, ub = E.problem_bounds(pr)
+    X, y = E.initial_design(pr, n=400, seed=0)
+    assert X.shape == (400, d)
+    assert y.shape == (400,)
     arr = X.to_numpy()
-    assert arr.min() >= lb.min() - 1e-9
-    assert arr.max() <= ub.max() + 1e-9
-    # y must match the objective evaluated directly
+    assert abs(arr.mean()) < 0.1 and abs(arr.std() - 1.0) < 0.1
+    # y must match the objective evaluated directly at the native point
+    assert np.isclose(y[0], pr(arr[0] * pr.init_std()))
+
+
+def test_initial_design_of_a_bounded_problem_stays_in_its_box():
+    import ioh
+
+    pr = ioh.get_problem(1, 1, 4, ioh.ProblemClass.BBOB)
+    X, y = E.initial_design(pr, n=40, seed=0)
+    arr = X.to_numpy()
+    assert arr.min() >= -5 - 1e-9 and arr.max() <= 5 + 1e-9
     assert np.isclose(y[0], pr(arr[0]))
 
 

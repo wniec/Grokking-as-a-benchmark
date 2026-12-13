@@ -448,9 +448,18 @@ then `python -m gaab.cli run --optimizer my_solver`. Solvers see only
 `adam` reference, which uses the analytic gradients on purpose and is reported
 separately as the ceiling black-box methods are measured against.
 
-Every candidate is clipped into the problem's box before evaluation, so the
-search domain is the same for all methods. `python -m gaab.cli optimizers`
-lists what is registered.
+GaaB problems are **unconstrained**: the weights are unbounded, as in network
+training, and no candidate is clipped (`problem.unconstrained` is `True`).
+`problem.bounds` is a nominal ±10 box kept only because IOH and bench-atlas need
+one. Where a solver needs a region -- random search draws, PSO velocity scales,
+the `uniform` start mode -- it uses the **region of interest**, the network's
+initialization distribution `N(0, diag(problem.init_std()**2))`, the way COCO
+treats BBOB as unconstrained with [-5, 5] as its region of interest. Every
+curated spec has `reg_strength > 0`, so the objective is coercive and its global
+minimum is finite. Overflowing evaluations (inf/NaN, possible far out with the
+quadratic activation) return a large finite value, `objective.NONFINITE_VALUE`.
+Bounded problems (BBOB, used to validate the solvers) keep their box.
+`python -m gaab.cli optimizers` lists what is registered.
 
 ## References
 

@@ -54,6 +54,10 @@ class AdamSettings:
     eps: float = 1e-8
     eval_every: int = 250
     init_scale: float = 1.0
+    #: Half-width of a weight box ``[-box, box]`` to clip into after every step,
+    #: as the benchmark's in-box solvers must; ``None`` (the screening default)
+    #: leaves the weights unbounded.  ``scripts/box_audit.py`` compares the two.
+    box: float | None = None
 
 
 @dataclass
@@ -102,10 +106,14 @@ def adam_trajectory(
         m_hat = m / (1.0 - settings.beta1**step)
         v_hat = v / (1.0 - settings.beta2**step)
         theta = theta - settings.lr * m_hat / (np.sqrt(v_hat) + settings.eps)
+        if settings.box is not None:
+            np.clip(theta, -settings.box, settings.box, out=theta)
 
         if step == 1 or step % settings.eval_every == 0 or step == settings.steps:
             metrics = objective.metrics(theta)
-            trace.append({"step": float(step), **metrics.as_dict()})
+            trace.append(
+                {"step": float(step), **metrics.as_dict(), "max_abs": float(np.abs(theta).max())}
+            )
 
     return theta, trace
 

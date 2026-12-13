@@ -44,8 +44,8 @@ class CornnSpec:
     n_points: int = 400
     train_frac: float = 0.6
     reg_strength: float = 0.0  # faithful CORNN has no reg; set >0 to match GaaB/MNIST
-    lb: float = -2.0  # weight box; paper used [-5,5] -- kept at [-2,2] for
-    ub: float = 2.0  # a confound-free cross-suite ELA comparison
+    lb: float = -10.0  # nominal box (IOH/bench-atlas metadata), never clipped to; the
+    ub: float = 10.0  # paper sampled [-5,5], we use the init distribution (see landscapes)
 
     @property
     def n_variables(self) -> int:

@@ -50,8 +50,8 @@ class MnistSpec:
     train_frac: float = 0.6
     activation: str = "relu"  # "relu" or "tanh" -- the key landscape differentiator
     n_inputs: int = N_FEATURES
-    lb: float = -2.0
-    ub: float = 2.0
+    lb: float = -10.0  # nominal box: IOH/bench-atlas metadata only, never clipped to
+    ub: float = 10.0
 
     @property
     def n_variables(self) -> int:

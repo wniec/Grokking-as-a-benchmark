@@ -7,8 +7,9 @@ being optimized has exactly the teacher's architecture.  The task is therefore
 other suite here has a known optimum: BBOB does, but it is not a network, and
 GaaB / MNIST / CORNN / tabular do not.
 
-The teacher is drawn with fan-in scaling, clipped into the student's box so the
-zero-error point is *feasible*, and its output layer is rescaled so the targets
+The teacher is drawn with fan-in scaling, clipped into the student's nominal
+box (so the zero-error point lies inside it even where a box is used, as in
+bench-atlas), and its output layer is rescaled so the targets
 have unit variance on the training inputs (the same scale as CORNN's
 standardized targets).  Labels are computed from the final, clipped teacher,
 so realizability is exact.  Generalization is test R^2.
@@ -43,8 +44,8 @@ class TeacherSpec:
     n_points: int = 400
     train_frac: float = 0.6
     reg_strength: float = 0.0  # 0 keeps the known optimum f* = 0
-    lb: float = -2.0
-    ub: float = 2.0
+    lb: float = -10.0  # nominal box: IOH/bench-atlas metadata only, never clipped to
+    ub: float = 10.0
 
     @property
     def n_variables(self) -> int:

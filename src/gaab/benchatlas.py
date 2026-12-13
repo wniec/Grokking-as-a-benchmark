@@ -37,7 +37,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from gaab.data import make_dataset
-from gaab.objective import GrokkingObjective
+from gaab.objective import GrokkingObjective, finite
 from gaab.problem import GrokkingSuite, ProblemSpec
 
 if TYPE_CHECKING:  # bench_atlas is an optional dependency, imported lazily below.
@@ -91,7 +91,7 @@ class _GaabObjective(_SpecCallable):
     def __call__(self, x: np.ndarray) -> np.ndarray:
         obj = self._ensure()
         x = np.asarray(x, dtype=float)
-        return np.array([float(obj(row)) for row in x], dtype=float)
+        return np.array([finite(obj(row)) for row in x], dtype=float)
 
 
 class _GaabTestAccuracy(_SpecCallable):

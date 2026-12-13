@@ -43,8 +43,8 @@ class ParitySpec:
     reg_strength: float = 1e-2
     n_points: int = 1000
     train_frac: float = 0.5
-    lb: float = -2.0
-    ub: float = 2.0
+    lb: float = -10.0  # nominal box: IOH/bench-atlas metadata only, never clipped to
+    ub: float = 10.0
 
     def __post_init__(self) -> None:
         if not 1 <= self.k <= self.n_bits:

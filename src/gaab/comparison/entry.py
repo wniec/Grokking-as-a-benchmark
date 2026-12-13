@@ -44,6 +44,7 @@ class Entry:
             "rel_dev": self.rel_dev,
             "name": f"bbob_f{self.fid}" if spec is None else spec.name,
             "activation": getattr(spec, "activation", ""),
+            "box": 5.0 if spec is None else float(spec.ub),
             "task": "black-box" if spec is None else _task(self.family),
         }
 

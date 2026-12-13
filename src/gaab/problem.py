@@ -29,7 +29,7 @@ except ImportError as exc:  # pragma: no cover - dependency is declared
     raise ImportError("gaab requires IOHexperimenter; install it with `pip install ioh`.") from exc
 
 from gaab.data import make_dataset
-from gaab.objective import GrokkingObjective, Metrics
+from gaab.objective import GrokkingObjective, Metrics, finite
 from gaab.spec import ProblemSpec
 
 
@@ -48,7 +48,21 @@ class ImprovementRecord:
 
 
 class GrokkingProblem(ioh.problem.RealSingleObjective):
-    """A modular-addition network's weight space, as an IOH real problem."""
+    """A modular-addition network's weight space, as an IOH real problem.
+
+    **Unconstrained.**  The weights are unbounded, as in network training; the
+    IOH bounds ``[spec.lb, spec.ub]`` (a nominal +-10) are metadata only, kept
+    because IOH and bench-atlas need *some* box, and no solver clips to them
+    (see :attr:`unconstrained`).  Where a search or a landscape sample needs a
+    region, the region of interest is the network's initialization
+    distribution ``N(0, diag(init_std()**2))`` -- as COCO treats BBOB as
+    unconstrained with ``[-5, 5]`` as its region of interest.  Every curated
+    spec has ``reg_strength > 0``, so ``f`` is coercive and the global minimum
+    is finite: ``||theta*||^2 <= n * log(p) / reg_strength``.
+    """
+
+    #: Read by :class:`gaab.optimizers.base._BudgetedProblem`: do not clip.
+    unconstrained = True
 
     def __init__(
         self,
@@ -94,7 +108,7 @@ class GrokkingProblem(ioh.problem.RealSingleObjective):
     # -- IOH interface ------------------------------------------------------
     def evaluate(self, x: Sequence[float]) -> float:
         theta = np.asarray(x, dtype=np.float64)
-        y = self.objective(theta)
+        y = finite(self.objective(theta))
         if y < self._best_y:
             # Test metrics cost a second forward pass, so they are only paid
             # for when the incumbent actually moves.
@@ -170,6 +184,10 @@ class GrokkingProblem(ioh.problem.RealSingleObjective):
         return self.objective.initial_theta(
             seed=self.instance_id if seed is None else seed, scale=scale
         )
+
+    def init_std(self, scale: float = 1.0) -> np.ndarray:
+        """Per-coordinate std of the initialization -- the region of interest."""
+        return self.objective.init_std(scale=scale)
 
     def history_frame(self):
         """Improvement history as a ``pandas.DataFrame`` (lazy import)."""

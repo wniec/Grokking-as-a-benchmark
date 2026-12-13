@@ -15,14 +15,14 @@ from gaab.optimizers.base import (
 
 
 def random_search(problem, budget: int, rng: np.random.Generator, x0=None, **kw) -> np.ndarray:
-    """Uniform sampling in the box. The floor every other method must beat."""
+    """Independent draws from the region of interest (the box, or the init
+    distribution for an unconstrained problem).  The floor every other method must beat."""
     f = _BudgetedProblem(problem, budget)
-    n = problem.meta_data.n_variables
     x0 = initial_point(problem, rng, kw.get("x0_mode", "init")) if x0 is None else np.asarray(x0)
     try:
         f(x0)
         while f.remaining > 0:
-            f(rng.uniform(f.lb, f.ub, size=n))
+            f(f.sample_region(rng))
     except _BudgetedProblem.Exhausted:
         pass
     return _finish(f, x0)
@@ -76,7 +76,7 @@ def pso(
     f = _BudgetedProblem(problem, budget)
     n = problem.meta_data.n_variables
     swarm = int(swarm_size or min(40, 10 + 2 * int(math.sqrt(n))))
-    span = f.ub - f.lb
+    span = f.span  # the box, or +-3 sd of the init when unconstrained
 
     centre = (
         initial_point(problem, rng, kw.get("x0_mode", "init"))

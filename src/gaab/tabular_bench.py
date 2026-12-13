@@ -45,8 +45,8 @@ class TabularSpec:
     reg_strength: float = 1e-3
     train_frac: float = 0.6
     n_inputs: int | None = None  # None = all native features
-    lb: float = -2.0
-    ub: float = 2.0
+    lb: float = -10.0  # nominal box: IOH/bench-atlas metadata only, never clipped to
+    ub: float = 10.0
 
     def __post_init__(self) -> None:
         if self.dataset not in DATASETS:

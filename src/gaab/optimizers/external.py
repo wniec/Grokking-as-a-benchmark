@@ -44,8 +44,11 @@ def make_nevergrad(method: str) -> Solver:
             if x0 is None
             else np.asarray(x0, float)
         )
-        param = ng.p.Array(init=np.clip(start, f.lb, f.ub))
-        param.set_bounds(f.lb, f.ub, method="clipping")
+        if f.unconstrained:
+            param = ng.p.Array(init=start).set_mutation(sigma=default_sigma0(start))
+        else:
+            param = ng.p.Array(init=np.clip(start, f.lb, f.ub))
+            param.set_bounds(f.lb, f.ub, method="clipping")
         opt = ng.optimizers.registry[method](parametrization=param, budget=budget)
         try:
             while f.remaining > 0:
@@ -74,16 +77,10 @@ def pycma_es(problem, budget: int, rng: np.random.Generator, x0=None, sigma0=Non
         else np.asarray(x0, float)
     )
     sigma = float(sigma0 if sigma0 is not None else default_sigma0(start))
-    es = cma.CMAEvolutionStrategy(
-        list(start),
-        sigma,
-        {
-            "bounds": [list(f.lb), list(f.ub)],
-            "maxfevals": budget,
-            "seed": int(rng.integers(1, 1 << 30)),
-            "verbose": -9,
-        },
-    )
+    opts = {"maxfevals": budget, "seed": int(rng.integers(1, 1 << 30)), "verbose": -9}
+    if not f.unconstrained:
+        opts["bounds"] = [list(f.lb), list(f.ub)]
+    es = cma.CMAEvolutionStrategy(list(start), sigma, opts)
     try:
         while not es.stop() and f.remaining > 0:
             xs = es.ask()

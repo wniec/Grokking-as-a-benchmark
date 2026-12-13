@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from gaab.model import _act, _act_grad
+from gaab.objective import finite
 
 if TYPE_CHECKING:
     from bench_atlas.problems import Problem
@@ -182,6 +183,19 @@ class MLP:
         ]
         return scale * np.concatenate(parts)
 
+    def init_std(self, scale: float = 1.0) -> np.ndarray:
+        """Per-coordinate std of the region of interest (the initialization).
+
+        Weights as :meth:`initial_theta` (``1/sqrt(fan_in)``).  Biases are
+        initialized at zero, which would make the region degenerate, so they get
+        their layer's weight scale.
+        """
+        d, h, c = self.n_in, self.hidden_dim, self.n_out
+        s1, s2 = 1.0 / np.sqrt(d), 1.0 / np.sqrt(h)
+        return scale * np.concatenate(
+            [np.full(d * h, s1), np.full(h, s1), np.full(h * c, s2), np.full(c, s2)]
+        )
+
     def metrics(self, theta: np.ndarray) -> MLPMetrics:
         """Objective and train/test score -- the trace the grokking screen reads.
 
@@ -235,7 +249,7 @@ class VecObjective(LazyMLP):
     """``(n, d)`` native-coordinate points -> ``(n,)`` objective values."""
 
     def __call__(self, x: np.ndarray) -> np.ndarray:
-        return np.array([self.mlp(row) for row in np.asarray(x, dtype=float)])
+        return np.array([finite(self.mlp(row)) for row in np.asarray(x, dtype=float)])
 
 
 class GeneralizationProbe(LazyMLP):

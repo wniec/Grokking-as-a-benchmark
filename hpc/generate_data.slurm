@@ -6,7 +6,7 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=48
 #SBATCH --mem=120G                    # ELA features are O(n^2) in memory; see ELA_JOBS
-#SBATCH --time=8:00:00                # ~2x the old run: 14 suites instead of 4
+#SBATCH --time=12:00:00               # 8 h for steps 1-2, ~3 h for step 3 (train/test)
 #SBATCH --output=hpc/logs/%x_%j.out
 #SBATCH --error=hpc/logs/%x_%j.err
 #
@@ -21,6 +21,8 @@
 #   <OUT_DIR>/timing.csv         evaluation cost per problem
 #   <OUT_DIR>/generalization.csv GaaB objective-vs-generalization AOCC
 #   <OUT_DIR>/summary.txt        headline numbers
+#   <OUT_DIR>/train_test/        train-vs-test landscapes, gradient features,
+#                                BBOB at 24 fns x BBOB_INSTANCES, init-scale sweep
 #
 # It runs bench-atlas over GaaB, the other NN suites (MNIST-MLP, CORNN, tabular,
 # teacher-student), BBOB and the control suites -- every one dimension-matched to
@@ -63,6 +65,12 @@ REPS="${REPS:-3}"                  # portfolio replicates per (problem, optimize
 ELA_POINTS="${ELA_POINTS:-30}"
 ELA_REPS="${ELA_REPS:-1}"
 ELA_JOBS="${ELA_JOBS:-10}"
+# Train/test landscapes + box sweep (scripts/landscape_train_test.py).  ELA is
+# the cost (~1 min/landscape at d~150, 30 pts/dim); BBOB is measured once.
+TT_GAAB_SAMPLE="${TT_GAAB_SAMPLE:-16}"
+TT_SUITES="${TT_SUITES:-gaab mnist cornn tabular teacher gaab-rand gaab-rejects bbob}"
+BBOB_INSTANCES="${BBOB_INSTANCES:-2}"  # all 24 functions x this many, per GaaB dimension
+ROI_SCALES="${ROI_SCALES:-0.5 1 2}"  # NN region = init distribution x alpha (BBOB: [-5,5])
 
 echo "host=$(hostname) cpus=${JOBS} out=${OUT_DIR} started=$(date -Is)"
 
@@ -98,5 +106,19 @@ srun "$PY" scripts/bench_atlas_generalization.py \
     --seed          42 \
     --jobs          "$JOBS" \
     --out           "$GAAB/$OUT_DIR/generalization.csv"
+
+# --- 3) train vs test landscapes, gradient features, BBOB panel, init-scale sweep ---
+# shellcheck disable=SC2086
+srun "$PY" scripts/landscape_train_test.py \
+    --gaab-suite    "$GAAB/suites/grokking_v1_robust.json" \
+    --reference-suite "$GAAB/suites/grokking_v1.json" \
+    --gaab-sample   "$TT_GAAB_SAMPLE" \
+    --suites        $TT_SUITES \
+    --bbob-instances "$BBOB_INSTANCES" \
+    --roi-scales    $ROI_SCALES \
+    --points-per-dim "$ELA_POINTS" \
+    --seed          42 \
+    --jobs          "$ELA_JOBS" \
+    --out           "$GAAB/$OUT_DIR/train_test"
 
 echo "finished=$(date -Is)   download $OUT_DIR and run: uv run python scripts/analyze.py --results <local-dir>"

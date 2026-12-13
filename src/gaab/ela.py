@@ -102,7 +102,14 @@ def initial_design(
     seed: int = 0,
     sample_type: str = "lhs",
 ) -> tuple[pd.DataFrame, np.ndarray]:
-    """Sample a space-filling design in the problem's box and evaluate it.
+    """Sample a space-filling design in the problem's region of interest and evaluate it.
+
+    Bounded problems (BBOB): uniform in the box, and ``X`` is in native
+    coordinates.  Unconstrained problems (``problem.unconstrained``, e.g. GaaB):
+    the box is nominal, so the design is the initialization distribution --
+    ``x = init_std * Phi^{-1}(u)`` -- and ``X`` holds the standard-normal design
+    coordinates ``Phi^{-1}(u)``, so distance-based features do not depend on the
+    per-layer init scales.
 
     Returns ``(X, y)`` where ``X`` is a pandas DataFrame of shape ``(n, dim)``
     (the format pflacco expects) and ``y`` the objective values.
@@ -113,6 +120,16 @@ def initial_design(
     dim = int(problem.meta_data.n_variables)
     if n is None:
         n = n_per_dim * dim
+    if getattr(problem, "unconstrained", False):
+        from scipy.special import ndtri
+
+        U = create_initial_sample(
+            dim, n=n, lower_bound=0.0, upper_bound=1.0, sample_type=sample_type, seed=seed
+        )
+        X = ndtri(U.clip(1e-12, 1.0 - 1e-12))
+        std = np.asarray(problem.init_std(), dtype=float)
+        y = np.fromiter((problem(row) for row in X.to_numpy() * std), dtype=float, count=len(X))
+        return X, y
     lb, ub = problem_bounds(problem)
     # pflacco wants scalar bounds when the box is a hypercube, which ours is.
     lower = float(lb.min())
@@ -145,11 +162,6 @@ def ela_features(
     A failing group is recorded as ``<group>.error`` rather than aborting the
     whole vector, so one unstable cell never costs the rest.
     """
-    _require_pflacco()
-    unknown = set(sets) - set(_FEATURE_SETS)
-    if unknown:
-        raise ValueError(f"unknown ELA feature set(s): {sorted(unknown)}")
-
     X, y = initial_design(
         problem,
         n=n,
@@ -157,6 +169,35 @@ def ela_features(
         seed=seed,
         sample_type=sample_type,
     )
+    return sample_features(X, y, sets=sets, seed=seed, include_runtime=include_runtime)
+
+
+def sample_features(
+    X: Any,
+    y: np.ndarray,
+    *,
+    sets: tuple[str, ...] = DEFAULT_SETS,
+    seed: int = 0,
+    include_runtime: bool = False,
+) -> dict[str, float]:
+    """ELA features of an already evaluated sample ``(X, y)``.
+
+    The entry point for designs shared across problems (every problem of a
+    dimension evaluated at the *same* points, as Malan & Munoz GECCO '25 do), so
+    that sampling noise cannot masquerade as a difference between problems.
+    ``X`` is an ``(n, d)`` array or DataFrame.
+    """
+    _require_pflacco()
+    import pandas as pd
+
+    unknown = set(sets) - set(_FEATURE_SETS)
+    if unknown:
+        raise ValueError(f"unknown ELA feature set(s): {sorted(unknown)}")
+    if not isinstance(X, pd.DataFrame):
+        X = pd.DataFrame(
+            np.asarray(X, dtype=float), columns=[f"x{i}" for i in range(np.shape(X)[1])]
+        )
+    y = np.asarray(y, dtype=float)
     feats: dict[str, float] = {}
     for name in sets:
         calc, needs_seed = _calculator(name)

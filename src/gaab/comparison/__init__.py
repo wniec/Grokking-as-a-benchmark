@@ -24,6 +24,8 @@ grokking tasks:  other tasks that grok, each screened like GaaB --
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from gaab.comparison.entry import Entry
 from gaab.comparison.partners import partners
 from gaab.dim_matching import DEFAULT_TOLERANCE, stratified_indices
@@ -55,6 +57,8 @@ def build_comparison(
     reference_suite: str = "suites/grokking_v1.json",
     parity_suite: str = "suites/parity_v1.json",
     tolerance: float = DEFAULT_TOLERANCE,
+    box: float | None = None,
+    bbob_instances: int | None = None,
 ) -> list[Entry]:
     """The comparison's problems, every suite matched to the GaaB dimensions.
 
@@ -68,7 +72,17 @@ def build_comparison(
     ``parity_suite``.  Raises if any pair misses its dimension by more than
     ``tolerance``; a suite drawn from a finite screened pool instead leaves a GaaB
     problem unpaired (with a warning) when nothing in the pool is that close.
+
+    ``box``: if given, every NN-training problem (GaaB and its controls
+    included) gets the *nominal* box ``[-box, box]^d`` instead of its spec's own
+    (``+-10``).  The NN problems are unconstrained -- nothing clips to this box --
+    so it only matters where a tool needs one: IOH metadata and bench-atlas,
+    which maps it to ``[0, 1]^d``.  BBOB keeps its ``[-5, 5]``.
+    ``bbob_instances``: if given, BBOB gets all 24 functions x that many
+    instances at every target dimension (see ``partners._bbob``).
     """
+    if box is not None and box <= 0:
+        raise ValueError("box must be a positive half-width")
     from gaab.problem import GrokkingSuite
 
     unknown = set(suites) - set(ALL_SUITES)
@@ -88,6 +102,7 @@ def build_comparison(
         "mul": f"{stem}_mul.json",
         "parity": parity_suite,  # written by scripts/screen_parity.py
         "tolerance": tolerance,
+        "bbob_instances": bbob_instances,
     }
     entries: list[Entry] = []
     for suite in suites:
@@ -95,6 +110,11 @@ def build_comparison(
         targets = [pairs[i] for i in stratified_indices(len(pairs), k or len(pairs))]
         entries += partners(suite, targets, sources)
 
+    if box is not None:
+        entries = [
+            e if e.spec is None else replace(e, spec=replace(e.spec, lb=-box, ub=box))
+            for e in entries
+        ]
     bad = [e for e in entries if e.rel_dev > tolerance]
     if bad:
         worst = ", ".join(f"{e.suite}:{e.dimension}vs{e.target_dim}" for e in bad[:5])

@@ -253,8 +253,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 17,
       "name": "GaaB_mul_p7_e2_h8_r6W1W2_reg1e-05_tf0.8",
       "n_variables": 151
@@ -273,8 +273,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 18,
       "name": "GaaB_mul_p7_e2_h8_r6W1W2_reg3e-05_tf0.8",
       "n_variables": 151
@@ -293,8 +293,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 19,
       "name": "GaaB_mul_p7_e2_h8_r6W1W2_reg0.0001_tf0.8",
       "n_variables": 151
@@ -313,8 +313,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 20,
       "name": "GaaB_mul_p7_e2_h8_r6W1W2_reg0.0003_tf0.8",
       "n_variables": 151
@@ -333,8 +333,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 21,
       "name": "GaaB_mul_p7_e2_h8_r6W1W2_reg0.001_tf0.8",
       "n_variables": 151
@@ -353,8 +353,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 22,
       "name": "GaaB_mul_p7_e2_h8_r6W1W2_reg0.003_tf0.8",
       "n_variables": 151
@@ -373,8 +373,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 23,
       "name": "GaaB_mul_p7_e2_h8_r6W1W2_reg0.01_tf0.8",
       "n_variables": 151
@@ -393,8 +393,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 24,
       "name": "GaaB_mul_p7_e2_h8_r6W1W2_reg0.02_tf0.8",
       "n_variables": 151
@@ -413,8 +413,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 25,
       "name": "GaaB_mul_p7_e2_h8_r6W1W2_reg0.03_tf0.8",
       "n_variables": 151
@@ -433,8 +433,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 26,
       "name": "GaaB_mul_p7_e2_h8_r6W1W2_reg0.05_tf0.8",
       "n_variables": 151
@@ -453,8 +453,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 27,
       "name": "GaaB_mul_p7_e2_h12_r4W1W2_reg1e-05_tf0.8",
       "n_variables": 157
@@ -473,8 +473,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 32,
       "name": "GaaB_mul_p7_e2_h12_r4W1W2_reg0.003_tf0.8",
       "n_variables": 157
@@ -493,8 +493,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 44,
       "name": "GaaB_mul_p7_e3_h8_r6W1W2_reg1e-05_tf0.8",
       "n_variables": 174
@@ -513,8 +513,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 45,
       "name": "GaaB_mul_p7_e3_h8_r6W1W2_reg3e-05_tf0.8",
       "n_variables": 174
@@ -533,8 +533,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 46,
       "name": "GaaB_mul_p7_e3_h8_r6W1W2_reg0.0001_tf0.8",
       "n_variables": 174
@@ -553,8 +553,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 47,
       "name": "GaaB_mul_p7_e3_h8_r6W1W2_reg0.0003_tf0.8",
       "n_variables": 174
@@ -573,8 +573,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 48,
       "name": "GaaB_mul_p7_e3_h8_r6W1W2_reg0.001_tf0.8",
       "n_variables": 174
@@ -593,8 +593,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 49,
       "name": "GaaB_mul_p7_e3_h8_r6W1W2_reg0.003_tf0.8",
       "n_variables": 174
@@ -613,8 +613,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 50,
       "name": "GaaB_mul_p7_e3_h8_r6W1W2_reg0.01_tf0.8",
       "n_variables": 174
@@ -633,8 +633,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 51,
       "name": "GaaB_mul_p7_e3_h8_r6W1W2_reg0.02_tf0.8",
       "n_variables": 174
@@ -653,8 +653,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 52,
       "name": "GaaB_mul_p7_e3_h8_r6W1W2_reg0.03_tf0.8",
       "n_variables": 174
@@ -673,8 +673,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 53,
       "name": "GaaB_mul_p7_e3_h8_r6W1W2_reg0.05_tf0.8",
       "n_variables": 174
@@ -693,8 +693,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 81,
       "name": "GaaB_mul_p11_e2_h8_r4W1W2_reg0.03_tf0.7",
       "n_variables": 149
@@ -713,8 +713,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 82,
       "name": "GaaB_mul_p11_e2_h8_r4W1W2_reg0.05_tf0.7",
       "n_variables": 149
@@ -733,8 +733,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 83,
       "name": "GaaB_mul_p11_e2_h8_r6W1W2_reg1e-05_tf0.7",
       "n_variables": 187
@@ -753,8 +753,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 84,
       "name": "GaaB_mul_p11_e2_h8_r6W1W2_reg3e-05_tf0.7",
       "n_variables": 187
@@ -773,8 +773,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 85,
       "name": "GaaB_mul_p11_e2_h8_r6W1W2_reg0.0001_tf0.7",
       "n_variables": 187
@@ -793,8 +793,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 86,
       "name": "GaaB_mul_p11_e2_h8_r6W1W2_reg0.0003_tf0.7",
       "n_variables": 187
@@ -813,8 +813,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 87,
       "name": "GaaB_mul_p11_e2_h8_r6W1W2_reg0.001_tf0.7",
       "n_variables": 187
@@ -833,8 +833,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 88,
       "name": "GaaB_mul_p11_e2_h8_r6W1W2_reg0.003_tf0.7",
       "n_variables": 187
@@ -853,8 +853,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 89,
       "name": "GaaB_mul_p11_e2_h8_r6W1W2_reg0.01_tf0.7",
       "n_variables": 187
@@ -873,8 +873,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 90,
       "name": "GaaB_mul_p11_e2_h8_r6W1W2_reg0.02_tf0.7",
       "n_variables": 187
@@ -893,8 +893,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 91,
       "name": "GaaB_mul_p11_e2_h8_r6W1W2_reg0.03_tf0.7",
       "n_variables": 187
@@ -913,8 +913,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 92,
       "name": "GaaB_mul_p11_e2_h8_r6W1W2_reg0.05_tf0.7",
       "n_variables": 187
@@ -933,8 +933,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 93,
       "name": "GaaB_mul_p11_e2_h12_r4W1W2_reg1e-05_tf0.7",
       "n_variables": 185
@@ -953,8 +953,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 94,
       "name": "GaaB_mul_p11_e2_h12_r4W1W2_reg3e-05_tf0.7",
       "n_variables": 185
@@ -973,8 +973,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 95,
       "name": "GaaB_mul_p11_e2_h12_r4W1W2_reg0.0001_tf0.7",
       "n_variables": 185
@@ -993,8 +993,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 96,
       "name": "GaaB_mul_p11_e2_h12_r4W1W2_reg0.0003_tf0.7",
       "n_variables": 185
@@ -1013,8 +1013,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 97,
       "name": "GaaB_mul_p11_e2_h12_r4W1W2_reg0.001_tf0.7",
       "n_variables": 185
@@ -1033,8 +1033,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 98,
       "name": "GaaB_mul_p11_e2_h12_r4W1W2_reg0.003_tf0.7",
       "n_variables": 185
@@ -1053,8 +1053,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 99,
       "name": "GaaB_mul_p11_e2_h12_r4W1W2_reg0.01_tf0.7",
       "n_variables": 185
@@ -1073,8 +1073,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 100,
       "name": "GaaB_mul_p11_e2_h12_r4W1W2_reg0.02_tf0.7",
       "n_variables": 185
@@ -1093,8 +1093,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 101,
       "name": "GaaB_mul_p11_e2_h12_r4W1W2_reg0.03_tf0.7",
       "n_variables": 185
@@ -1113,8 +1113,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 102,
       "name": "GaaB_mul_p11_e2_h12_r4W1W2_reg0.05_tf0.7",
       "n_variables": 185
@@ -1133,8 +1133,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 105,
       "name": "GaaB_mul_p11_e3_h8_r4W1W2_reg1e-05_tf0.7",
       "n_variables": 184
@@ -1153,8 +1153,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 106,
       "name": "GaaB_mul_p11_e3_h8_r4W1W2_reg3e-05_tf0.7",
       "n_variables": 184
@@ -1173,8 +1173,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 107,
       "name": "GaaB_mul_p11_e3_h8_r4W1W2_reg0.0001_tf0.7",
       "n_variables": 184
@@ -1193,8 +1193,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 108,
       "name": "GaaB_mul_p11_e3_h8_r4W1W2_reg0.0003_tf0.7",
       "n_variables": 184
@@ -1213,8 +1213,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 109,
       "name": "GaaB_mul_p11_e3_h8_r4W1W2_reg0.001_tf0.7",
       "n_variables": 184
@@ -1233,8 +1233,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 110,
       "name": "GaaB_mul_p11_e3_h8_r4W1W2_reg0.003_tf0.7",
       "n_variables": 184
@@ -1253,8 +1253,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 111,
       "name": "GaaB_mul_p11_e3_h8_r4W1W2_reg0.01_tf0.7",
       "n_variables": 184
@@ -1273,8 +1273,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 112,
       "name": "GaaB_mul_p11_e3_h8_r4W1W2_reg0.02_tf0.7",
       "n_variables": 184
@@ -1293,8 +1293,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 113,
       "name": "GaaB_mul_p11_e3_h8_r4W1W2_reg0.05_tf0.7",
       "n_variables": 184
@@ -1312,8 +1312,8 @@
         "W1"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 124,
       "name": "GaaB_mul_p13_e2_h6_rfull_reg1e-05_tf0.8",
       "n_variables": 147
@@ -1331,8 +1331,8 @@
         "W1"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 125,
       "name": "GaaB_mul_p13_e2_h6_rfull_reg3e-05_tf0.8",
       "n_variables": 147
@@ -1350,8 +1350,8 @@
         "W1"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 126,
       "name": "GaaB_mul_p13_e2_h6_rfull_reg0.0001_tf0.8",
       "n_variables": 147
@@ -1369,8 +1369,8 @@
         "W1"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 127,
       "name": "GaaB_mul_p13_e2_h6_rfull_reg0.0003_tf0.8",
       "n_variables": 147
@@ -1388,8 +1388,8 @@
         "W1"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 128,
       "name": "GaaB_mul_p13_e2_h6_rfull_reg0.001_tf0.8",
       "n_variables": 147
@@ -1407,8 +1407,8 @@
         "W1"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 129,
       "name": "GaaB_mul_p13_e2_h6_r4W1_reg1e-05_tf0.8",
       "n_variables": 147
@@ -1426,8 +1426,8 @@
         "W1"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 130,
       "name": "GaaB_mul_p13_e2_h6_r4W1_reg3e-05_tf0.8",
       "n_variables": 147
@@ -1445,8 +1445,8 @@
         "W1"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 131,
       "name": "GaaB_mul_p13_e2_h6_r4W1_reg0.0001_tf0.8",
       "n_variables": 147
@@ -1464,8 +1464,8 @@
         "W1"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 132,
       "name": "GaaB_mul_p13_e2_h6_r4W1_reg0.0003_tf0.8",
       "n_variables": 147
@@ -1483,8 +1483,8 @@
         "W1"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 133,
       "name": "GaaB_mul_p13_e2_h6_r4W1_reg0.001_tf0.8",
       "n_variables": 147
@@ -1502,8 +1502,8 @@
         "W1"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 144,
       "name": "GaaB_mul_p13_e2_h6_r6W1_reg1e-05_tf0.8",
       "n_variables": 147
@@ -1521,8 +1521,8 @@
         "W1"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 145,
       "name": "GaaB_mul_p13_e2_h6_r6W1_reg3e-05_tf0.8",
       "n_variables": 147
@@ -1540,8 +1540,8 @@
         "W1"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 146,
       "name": "GaaB_mul_p13_e2_h6_r6W1_reg0.0001_tf0.8",
       "n_variables": 147
@@ -1559,8 +1559,8 @@
         "W1"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 147,
       "name": "GaaB_mul_p13_e2_h6_r6W1_reg0.0003_tf0.8",
       "n_variables": 147
@@ -1578,8 +1578,8 @@
         "W1"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 148,
       "name": "GaaB_mul_p13_e2_h6_r6W1_reg0.001_tf0.8",
       "n_variables": 147
@@ -1598,8 +1598,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 149,
       "name": "GaaB_mul_p13_e2_h6_r6W1W2_reg1e-05_tf0.8",
       "n_variables": 147
@@ -1618,8 +1618,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 150,
       "name": "GaaB_mul_p13_e2_h6_r6W1W2_reg3e-05_tf0.8",
       "n_variables": 147
@@ -1638,8 +1638,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 151,
       "name": "GaaB_mul_p13_e2_h6_r6W1W2_reg0.0001_tf0.8",
       "n_variables": 147
@@ -1658,8 +1658,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 152,
       "name": "GaaB_mul_p13_e2_h6_r6W1W2_reg0.0003_tf0.8",
       "n_variables": 147
@@ -1678,8 +1678,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 153,
       "name": "GaaB_mul_p13_e2_h6_r6W1W2_reg0.001_tf0.8",
       "n_variables": 147
@@ -1698,8 +1698,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 236,
       "name": "GaaB_mul_p17_e2_h8_r3W1W2_reg1e-05_tf0.8",
       "n_variables": 170
@@ -1718,8 +1718,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 237,
       "name": "GaaB_mul_p17_e2_h8_r3W1W2_reg3e-05_tf0.8",
       "n_variables": 170
@@ -1738,8 +1738,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 238,
       "name": "GaaB_mul_p17_e2_h8_r3W1W2_reg0.0001_tf0.8",
       "n_variables": 170
@@ -1758,8 +1758,8 @@
         "W2"
       ],
       "projection_dim": null,
-      "lb": -2.0,
-      "ub": 2.0,
+      "lb": -10.0,
+      "ub": 10.0,
       "problem_id": 239,
       "name": "GaaB_mul_p17_e2_h8_r3W1W2_reg0.001_tf0.8",
       "n_variables": 170

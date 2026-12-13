@@ -115,9 +115,23 @@ def _teacher(suite, targets, acts):
     return out
 
 
-def _bbob(targets):
-    # cycle through all 24 functions so BBOB has the GaaB dimension profile too
-    return [Entry("bbob", "bbob", d, fid=1 + i % 24) for i, (d, _, _) in enumerate(targets)]
+def _bbob(targets, instances=None):
+    """BBOB at the GaaB dimensions.
+
+    Default: one function per target, cycling through the 24, so BBOB has the
+    GaaB dimension profile.  With ``instances=K``: every target dimension gets
+    all 24 functions x instances 1..K (Malan & Munoz GECCO '25 use 24 x 15 at
+    their one dimension), so no function is missing and the BBOB side of a
+    GaaB-vs-BBOB separation rests on more than a handful of points.
+    """
+    if instances is None:
+        return [Entry("bbob", "bbob", d, fid=1 + i % 24) for i, (d, _, _) in enumerate(targets)]
+    return [
+        Entry("bbob", "bbob", d, instance=iid, fid=fid)
+        for d, _, _ in targets
+        for fid in range(1, 25)
+        for iid in range(1, instances + 1)
+    ]
 
 
 def _op_variant(suite, targets, path, op, tolerance):
@@ -173,6 +187,6 @@ def partners(suite, targets, sources):
     if suite == "parity":
         return _parity(suite, targets, sources["parity"], sources["tolerance"])
     if suite == "bbob":
-        return _bbob(targets)
+        return _bbob(targets, sources.get("bbob_instances"))
     builder = {"mnist": _mnist, "cornn": _cornn, "tabular": _tabular, "teacher": _teacher}
     return builder[family](suite, targets, acts)

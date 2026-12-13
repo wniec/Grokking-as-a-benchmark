@@ -29,8 +29,8 @@ class ProblemSpec:
     activation: str = "relu"
     rank_targets: tuple[str, ...] = ("W1",)
     projection_dim: int | None = None
-    lb: float = -2.0
-    ub: float = 2.0
+    lb: float = -10.0  # nominal box: IOH/bench-atlas metadata only, never clipped to
+    ub: float = 10.0
     problem_id: int | None = None
 
     def __post_init__(self) -> None:

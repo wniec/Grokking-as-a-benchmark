@@ -48,6 +48,19 @@ class Metrics:
         }
 
 
+#: What an objective returns where the true value overflows (inf / NaN).  The
+#: problems are unconstrained, so a wild black-box step can reach weights where
+#: the quadratic activation overflows; a large finite value keeps every solver's
+#: ranking and step-size logic working, and is counted as a normal evaluation.
+NONFINITE_VALUE = 1e10
+
+
+def finite(y: float) -> float:
+    """``y``, or :data:`NONFINITE_VALUE` if it is not finite."""
+    y = float(y)
+    return y if np.isfinite(y) else NONFINITE_VALUE
+
+
 def _cross_entropy(logits: np.ndarray, y: np.ndarray) -> tuple[float, float]:
     """Mean cross-entropy and accuracy, computed stably."""
     shifted = logits - logits.max(axis=1, keepdims=True)
@@ -124,6 +137,9 @@ class GrokkingObjective:
 
     def initial_theta(self, seed: int = 0, scale: float = 1.0) -> np.ndarray:
         return self.model.initial_theta(seed=seed, scale=scale)
+
+    def init_std(self, scale: float = 1.0) -> np.ndarray:
+        return self.model.init_std(scale=scale)
 
 
 def build_objective(

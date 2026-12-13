@@ -16,10 +16,19 @@ gap to grokking is inherent to the landscape rather than to black-box search.
 
 from __future__ import annotations
 
-from gaab.optimizers.base import Solver, default_sigma0, initial_point, problem_bounds
+from gaab.optimizers.base import (
+    Solver,
+    default_sigma0,
+    initial_point,
+    problem_bounds,
+)
+from gaab.optimizers.base import (
+    _BudgetedProblem as _BudgetedProblem,  # re-exported for subspace wrappers/tests
+)
 from gaab.optimizers.cma import cma_es, sep_cma_es
 from gaab.optimizers.external import NEVERGRAD_METHODS, make_nevergrad, pycma_es
 from gaab.optimizers.limited_memory import lm_cma_es, lm_ma_es
+from gaab.optimizers.lowdim import LOW_DIM_OPTIMIZERS
 from gaab.optimizers.simple import (
     adam,
     differential_evolution,
@@ -52,6 +61,14 @@ OPTIMIZERS: dict[str, Solver] = {
 # Nevergrad is not installed.
 OPTIMIZERS.update({name: make_nevergrad(ng_name) for name, ng_name in NEVERGRAD_METHODS.items()})
 
+# Methods built around low-dimensional structure in the search (learned or
+# random subspaces, low-rank covariance) plus the OpenAI-ES / TuRBO baselines;
+# see :mod:`gaab.optimizers.lowdim`.
+OPTIMIZERS.update(LOW_DIM_OPTIMIZERS)
+
+#: The low-dimensional-structure methods, by name.
+LOW_DIMENSIONAL = frozenset(LOW_DIM_OPTIMIZERS)
+
 #: The optimizers the shipped experiment runs.  ``de`` and the uniform
 #: ``random_search`` floor are deliberately excluded: on this suite both sit at
 #: the bottom on every metric and never approach a grokking transition, so they
@@ -65,6 +82,16 @@ DEFAULT_BENCHMARK_OPTIMIZERS: tuple[str, ...] = (
     "cma_es",
     "pso",
     "local_random_search",
+    # low-dimensional structure (vkd_cma_es is left out: it needs `cma`)
+    "openai_es",
+    "guided_es",
+    "rm_es",
+    "mmes",
+    "pca_cma_es",
+    "remeda",
+    "x_rego",
+    "turbo",
+    "baxus",
 )
 
 #: Methods that use gradients; excluded from black-box-only comparisons.
@@ -83,18 +110,25 @@ SUBSPACE = frozenset({"random_subspace_cma", "block_coordinate_cma"})
 #: CMA-ES's O(n^2).  Includes the subspace methods and the optional Nevergrad
 #: large-scale methods.
 LARGE_SCALE = frozenset(
-    {"sep_cma_es", "lm_cma_es", "lm_ma_es", "sep_nes"} | SUBSPACE | set(NEVERGRAD_METHODS)
+    {"sep_cma_es", "lm_cma_es", "lm_ma_es", "sep_nes", "rm_es", "mmes", "vkd_cma_es"}
+    | SUBSPACE
+    | set(NEVERGRAD_METHODS)
 )
 
 #: Optimizers that need an optional third-party package.  ``optional_dependency``
 #: returns the missing one (or None), so runners/tests can skip cleanly instead
 #: of failing when it is absent.
-OPTIONAL_OPTIMIZERS = frozenset({"pycma_es"} | set(NEVERGRAD_METHODS))
+OPTIONAL_OPTIMIZERS = frozenset({"pycma_es", "vkd_cma_es"} | set(NEVERGRAD_METHODS))
 
 
 def optional_dependency(name: str) -> str | None:
     """The optional package ``name`` needs but that is not importable, or None."""
-    module = "cma" if name == "pycma_es" else "nevergrad" if name in NEVERGRAD_METHODS else None
+    if name in ("pycma_es", "vkd_cma_es"):
+        module = "cma"
+    elif name in NEVERGRAD_METHODS:
+        module = "nevergrad"
+    else:
+        module = None
     if module is None:
         return None
     try:
@@ -114,6 +148,7 @@ __all__ = [
     "DEFAULT_BENCHMARK_OPTIMIZERS",
     "GRADIENT_BASED",
     "LARGE_SCALE",
+    "LOW_DIMENSIONAL",
     "NEVERGRAD_METHODS",
     "OPTIMIZERS",
     "OPTIONAL_OPTIMIZERS",

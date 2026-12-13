@@ -176,6 +176,17 @@ class GrokkingMLP:
             return params[f"{name}_u"] @ params[f"{name}_v"]
         return params[name]
 
+    def init_std(self, scale: float = 1.0) -> np.ndarray:
+        """Per-coordinate std of :meth:`initial_theta` -- the region of interest.
+
+        GaaB is unconstrained; where a search or a landscape sample needs a
+        region, it is this initialization distribution, ``N(0, diag(std**2))``.
+        """
+        std = np.empty(self.n_params, dtype=np.float64)
+        for b in self.blocks:
+            std[b.start : b.stop] = scale / np.sqrt(b.fan_in)
+        return std
+
     def initial_theta(self, seed: int = 0, scale: float = 1.0) -> np.ndarray:
         """Standard fan-in-scaled Gaussian init, flattened.
 

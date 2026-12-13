@@ -99,3 +99,7 @@ class ProjectedObjective:
         rng = np.random.default_rng(seed)
         # Small isotropic jitter so restarts differ without leaving the basin.
         return 0.1 * scale * rng.standard_normal(self.dim)
+
+    def init_std(self, scale: float = 1.0) -> np.ndarray:
+        """Per-coordinate std of :meth:`initial_theta` (the latent region of interest)."""
+        return np.full(self.dim, 0.1 * scale)

@@ -87,6 +87,20 @@ def main():
         help="screened sparse-parity problems (scripts/screen_parity.py)",
     )
     ap.add_argument(
+        "--box",
+        type=float,
+        default=None,
+        help="nominal box [-box, box]^d for every NN suite (default: each spec's own, ±10); "
+        "bench-atlas maps it to [0,1]^d, so it bounds bench-atlas's own sampling and portfolio",
+    )
+    ap.add_argument(
+        "--bbob-instances",
+        type=int,
+        default=None,
+        help="BBOB: all 24 functions x this many instances per GaaB dimension "
+        "(default: one function per GaaB problem, cycling)",
+    )
+    ap.add_argument(
         "--ela-points",
         type=int,
         default=30,
@@ -140,6 +154,8 @@ def main():
         control_sample=args.control_sample,
         reference_suite=args.reference_suite,
         parity_suite=args.parity_suite,
+        box=args.box,
+        bbob_instances=args.bbob_instances,
     )
     manifest = pd.DataFrame([e.row() for e in entries])
     manifest.to_csv(out / "problems.csv", index=False)
