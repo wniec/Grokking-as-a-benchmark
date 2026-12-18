@@ -82,6 +82,12 @@ PRESETS: dict[str, dict[str, Sequence]] = {
             0.02,
             0.03,
             0.05,
+            # Strong-regularization probe, added after grokking_v1 was screened.
+            0.1,
+            0.2,
+            0.5,
+            1.0,
+            2.0,
         ),
         # Per-p train/test split: lower p needs more training data to grok
         # (scripts/trainfrac_sweep.py). p=13 keeps both 0.6 (mid nets) and 0.8

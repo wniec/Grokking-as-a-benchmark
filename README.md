@@ -318,10 +318,10 @@ grokking task itself, and is never screened into the shipped suite:
 | `full` | 53–200 | 3–23 | a wider study, same ceiling |
 | `large` | 573–3371 | 17–23 | **above the ceiling**, for `lm_cma_es` / `lm_ma_es` |
 
-The `reg_strength` grid targets the **weak-regularization regime** — `0.0001,
-0.001, 0.01, 0.5` (plus `0.25` in `full`), with everything `≥ 1.0` dropped,
-since strong regularization over-damps a sub-200-parameter network and screens
-out. The shipped screen runs **60k reference epochs** (`--steps`, three times
+The `reg_strength` grid targets the **weak-regularization regime**: ten values from
+`1e-05` to `0.05`. `default` also probes strong regularization (`0.1, 0.2, 0.5, 1.0,
+2.0`); these values were added after `grokking_v1` was screened, so no shipped problem
+uses them. The shipped screen runs **60k reference epochs** (`--steps`, three times
 the original default) because weak regularization groks *late* — most survivors
 only cross the threshold in the last third of that horizon, so a shorter screen
 would miss them.

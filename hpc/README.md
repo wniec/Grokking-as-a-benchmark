@@ -60,3 +60,21 @@ BUDGET=1000 GAAB_SAMPLE=80 sbatch --export=ALL,OUT_DIR=results/atlas hpc/generat
 ```
 
 Then download `OUT_DIR` and run the analysis locally — see the repo README.
+
+## Rebuild the suite
+
+`hpc/build_suite.slurm` rebuilds the suite itself, in one job: screen → global-minimum
+gate → refine → keep only problems that survived on every screened instance. It writes
+everything to `OUT_DIR` (the result is `grokking_stable.json`) and leaves `suites/` alone.
+
+```bash
+mkdir -p hpc/logs
+sbatch --export=ALL,OUT_DIR=results/suite_build hpc/build_suite.slurm
+
+# knobs (see the header): PRESET INSTANCES STEPS MIN_FRACTION RESTARTS MEMORIZERS BAND
+INSTANCES="1 2 3 4 5" MIN_FRACTION=1.0 \
+    sbatch --export=ALL,OUT_DIR=results/suite_build_5 hpc/build_suite.slurm
+```
+
+Resubmitting with the same `OUT_DIR` skips a finished screen or gate; use a new one when
+you change a setting.

@@ -226,15 +226,16 @@ def test_cli_screen_writes_a_curated_suite(tmp_path):
 
 def test_grids_sweep_the_weak_regularization_regime():
     # The reg axis is a fine weak-regularization sweep: >= 10 values, reaching
-    # below 1e-4 and capped at 0.05 (strong regularization over-damps and
-    # screens out; see scripts/reg_sweep.py).
+    # below 1e-4 and capped at 0.05.  ``default`` alone also probes strong
+    # regularization, up to 2.0, and leaves it to the screen to reject.
     for preset in PRESETS:
         reg = sorted(PRESETS[preset]["reg_strength"])
+        ceiling = 2.0 if preset == "default" else 0.05
         assert len(reg) >= 10
         assert min(reg) <= 1e-4
-        assert max(reg) <= 0.05
+        assert max(reg) == ceiling
         spec_regs = {s.reg_strength for s in candidate_specs(preset)}
-        assert min(spec_regs) <= 1e-4 and max(spec_regs) <= 0.05
+        assert min(spec_regs) <= 1e-4 and max(spec_regs) == ceiling
 
 
 def test_default_grid_uses_a_higher_train_frac_for_lower_p():
