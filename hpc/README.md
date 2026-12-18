@@ -26,7 +26,8 @@ portfolio by generalization. Into one `OUT_DIR`:
 | `aocc.csv` | normalized objective AOCC per portfolio run |
 | `runs.pkl` | raw best-so-far curves |
 | `timing.csv` | evaluation cost per problem |
-| `generalization.csv` | GaaB objective-vs-generalization AOCC |
+| `generalization.csv` | GaaB per run: objective and generalization AOCC, grokking strength / delay |
+| `generalization_runs.pkl` | raw objective, train- and test-accuracy curves of those runs |
 | `summary.txt` | headline numbers |
 
 ## One-time setup on the cluster (Ares)

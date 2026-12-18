@@ -5,13 +5,20 @@ bench-atlas scores a run by the area over its **objective** convergence curve.
 For grokking the question is whether the optimizer's solution *generalizes*, so
 this replays the exact same portfolio runs (same optimizers, seeds, and budget as
 ``bench_atlas_compare.py``, hence identical trajectories) and, at every objective
-improvement, also records the **held-out test accuracy** of the new best point
-(via :func:`gaab.benchatlas.generalization_probe`).  Each run is then scored two
+improvement, also records the **train and held-out test accuracy** of the new best
+point (via :func:`gaab.benchatlas.accuracy_probe`).  Each run is then scored three
 ways on identical data:
 
 * ``obj_aocc`` -- bench-atlas's normalized AOCC over the objective curve.
 * ``gen_aocc`` -- area under the test-accuracy-at-current-best-objective curve,
   in [0, 1] (how high and how fast the chosen solution generalizes).
+* ``grokking_strength`` -- test accuracy gained well after the training set was
+  fit (:func:`gaab.analysis.grokking_metrics`), with ``t_fit``, ``t_gen``,
+  ``grokking_delay`` and ``grokked``.
+
+The raw curves go to ``<out stem>_runs.pkl``, so a new per-run metric does not
+need another cluster run.  ``scripts/discrimination.py`` tests which of these
+scores tell the optimizers apart.
 
 The point is to compare GaaB's **objective discrimination** (does the suite tell
 optimizers apart by f?) with its **generalization discrimination** (does it tell
@@ -28,6 +35,7 @@ from __future__ import annotations
 import argparse
 import math
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -36,11 +44,11 @@ from bench_atlas_lib import pmap, seed_for, stratified_specs
 
 
 def run_with_generalization(problem, probe, seed, optimizer, budget_per_dim):
-    """Mirror bench_atlas.portfolio.optimize, recording test accuracy at improvements.
+    """Mirror bench_atlas.portfolio.optimize, recording accuracies at improvements.
 
     The ask/tell loop and seeding are identical to ``optimize`` so the objective
-    trajectory reproduces exactly; the only addition is a test-accuracy probe of
-    each new best point.
+    trajectory reproduces exactly; the only addition is a train/test-accuracy
+    probe of each new best point.
     """
     import nevergrad as ng
     from bench_atlas.portfolio import optimizer_class, unit_box
@@ -52,7 +60,7 @@ def run_with_generalization(problem, probe, seed, optimizer, budget_per_dim):
     inst = optimizer_class(optimizer)(parametrization=param, budget=budget, num_workers=1)
 
     best = math.inf
-    ce, cf, ct = [], [], []
+    ce, cf, ctr, ct = [], [], [], []
     evaluations = 0
     for ev in range(1, budget + 1):
         try:
@@ -65,13 +73,15 @@ def run_with_generalization(problem, probe, seed, optimizer, budget_per_dim):
         if f < best:
             best = f
             x = np.asarray(cand.value, dtype=float)
-            ta = float(probe(x[np.newaxis, :])[0])
+            train, test = probe(x[np.newaxis, :])[0]
             ce.append(ev)
             cf.append(f)
-            ct.append(ta)
+            ctr.append(float(train))
+            ct.append(float(test))
     return {
         "curve_evaluations": ce,
         "curve_f": cf,
+        "curve_train": ctr,
         "curve_test": ct,
         "best_f": best,
         "final_test": ct[-1] if ct else float("nan"),
@@ -87,6 +97,18 @@ def gen_aocc(curve_evaluations, curve_test, budget):
 
     arr = best_so_far(curve_evaluations, curve_test, budget)
     return float(np.nan_to_num(arr, nan=0.0).mean())
+
+
+def grokking(row, budget):
+    """:func:`gaab.analysis.grokking_metrics` of one recorded run."""
+    from gaab import analysis as an
+
+    curves = (row[f"curve_{c}"] for c in ("evaluations", "f", "train", "test"))
+    history = [
+        SimpleNamespace(evaluations=e, objective=f, train_accuracy=tr, test_accuracy=te)
+        for e, f, tr, te in zip(*curves)
+    ]
+    return an.grokking_metrics(an.segments_from_history(history, budget, math.inf))
 
 
 def main():
@@ -125,7 +147,7 @@ def main():
     for spec in specs:
         inst = suite.instances_for(spec)[0]
         problems.append(benchatlas.to_problem(spec, inst, "gaab"))
-        probes.append(benchatlas.generalization_probe(spec, inst))
+        probes.append(benchatlas.accuracy_probe(spec, inst))
         meta.append((str(problems[-1].id), problems[-1].dimension))
 
     # f_med per problem from the ELA table (median over replicates at ela_points)
@@ -161,6 +183,10 @@ def main():
 
     # f_opt per problem = best objective any run of that problem reached
     df = pd.DataFrame(rows)
+    # Save the raw curves first: they are the expensive part.
+    out_path = Path(args.out)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    df.to_pickle(out_path.with_name(f"{out_path.stem}_runs.pkl"))
     f_opt = df.groupby("problem")["best_f"].min()
 
     out_rows = []
@@ -184,11 +210,11 @@ def main():
                 "best_f": row["best_f"],
                 "f_opt": fo,
                 "f_med": fm,
+                **grokking(row, budget),
             }
         )
 
     out = pd.DataFrame(out_rows)
-    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     out.to_csv(args.out, index=False)
     print(f"wrote {args.out}  ({len(out)} rows)")
     _report(out)
@@ -206,7 +232,7 @@ def _report(out):
         rng = per.groupby("problem")[col].agg(lambda s: s.max() - s.min())
         return rng
 
-    obj, gen = spread("obj_aocc"), spread("gen_aocc")
+    obj, gen, grok = spread("obj_aocc"), spread("gen_aocc"), spread("grokking_strength")
     print("\n=== discrimination (per-problem range across the 5-optimizer portfolio) ===")
     print(
         f"  OBJECTIVE  : median range={obj.median():.3f}  mean={obj.mean():.3f}  "
@@ -216,13 +242,26 @@ def _report(out):
         f"  GENERALIZE : median range={gen.median():.3f}  mean={gen.mean():.3f}  "
         f"frac>0.1={100 * (gen > 0.1).mean():.0f}%"
     )
+    print(
+        f"  GROKKING   : median range={grok.median():.3f}  mean={grok.mean():.3f}  "
+        f"frac>0.1={100 * (grok > 0.1).mean():.0f}%"
+    )
+    print("  (ranges include seed noise; scripts/discrimination.py tests against it)")
     lb_o = out.groupby("optimizer")["obj_aocc"].mean().sort_values(ascending=False)
     lb_g = out.groupby("optimizer")["gen_aocc"].mean().sort_values(ascending=False)
     print("\n  objective leaderboard:  " + ", ".join(f"{k}={v:.2f}" for k, v in lb_o.items()))
     print("  generalize leaderboard: " + ", ".join(f"{k}={v:.2f}" for k, v in lb_g.items()))
+    by_opt = out.groupby("optimizer")[["grokking_strength", "grokked"]].mean()
+    print(
+        "  grokking strength (rate): "
+        + ", ".join(
+            f"{k}={r.grokking_strength:.2f} ({100 * r.grokked:.0f}%)"
+            for k, r in by_opt.sort_values("grokking_strength", ascending=False).iterrows()
+        )
+    )
     print(
         f"\n  mean final test accuracy: {out['final_test'].mean():.3f}  "
-        f"(grokked>=0.95: {100 * (out['final_test'] >= 0.95).mean():.0f}% of runs)"
+        f"(generalized>=0.95: {100 * (out['final_test'] >= 0.95).mean():.0f}% of runs)"
     )
 
 

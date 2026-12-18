@@ -43,7 +43,7 @@ from gaab.problem import GrokkingSuite, ProblemSpec
 if TYPE_CHECKING:  # bench_atlas is an optional dependency, imported lazily below.
     from bench_atlas.problems import Problem
 
-__all__ = ["to_problem", "suite", "generalization_probe"]
+__all__ = ["to_problem", "suite", "generalization_probe", "accuracy_probe"]
 
 
 def _build_objective(spec: ProblemSpec, instance: int):
@@ -102,14 +102,25 @@ class _GaabTestAccuracy(_SpecCallable):
     be applied directly to a stored best-so-far curve.
     """
 
-    def __call__(self, u: np.ndarray) -> np.ndarray:
+    def _metrics(self, u: np.ndarray) -> list[Any]:
         obj = self._ensure()
         # Derive the box from the (always-pickled) spec rather than storing lb/ub
         # as separate attributes: the base _SpecCallable.__setstate__ only restores
         # spec/instance, so extra attributes would be lost when sent to a worker.
         lb, ub = float(self.spec.lb), float(self.spec.ub)
         x = lb + np.asarray(u, dtype=float) * (ub - lb)
-        return np.array([float(obj.metrics(row).test_accuracy) for row in x], dtype=float)
+        return [obj.metrics(row) for row in x]
+
+    def __call__(self, u: np.ndarray) -> np.ndarray:
+        return np.array([float(m.test_accuracy) for m in self._metrics(u)], dtype=float)
+
+
+class _GaabAccuracies(_GaabTestAccuracy):
+    """Train and test accuracy of unit-box points: ``(n, d) -> (n, 2)``."""
+
+    def __call__(self, u: np.ndarray) -> np.ndarray:
+        rows = [(m.train_accuracy, m.test_accuracy) for m in self._metrics(u)]
+        return np.array(rows, dtype=float).reshape(-1, 2)
 
 
 def to_problem(spec: ProblemSpec, instance: int = 1, suite_name: str = "gaab") -> Problem:
@@ -161,3 +172,11 @@ def generalization_probe(spec: ProblemSpec, instance: int = 1) -> _GaabTestAccur
     generalization score is computed from.
     """
     return _GaabTestAccuracy(spec, instance)
+
+
+def accuracy_probe(spec: ProblemSpec, instance: int = 1) -> _GaabAccuracies:
+    """Like :func:`generalization_probe`, but ``[0,1]^d -> (train, test) accuracy``.
+
+    Grokking is a *delay* between the two, so measuring it needs both curves.
+    """
+    return _GaabAccuracies(spec, instance)

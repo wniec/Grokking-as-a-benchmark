@@ -6,6 +6,7 @@ import pytest
 from gaab.benchatlas import (
     _build_objective,
     _GaabObjective,
+    accuracy_probe,
     generalization_probe,
     suite,
     to_problem,
@@ -95,3 +96,14 @@ def test_suite_adapts_every_curated_instance():
     assert len(problems) == 4
     assert {p.id.suite for p in problems} == {"gaab"}
     assert len({p.id for p in problems}) == 4
+
+
+def test_accuracy_probe_returns_train_and_test_and_survives_pickling():
+    u = np.random.default_rng(0).uniform(0.4, 0.6, size=(3, SPEC.n_variables))
+    probe = pickle.loads(pickle.dumps(accuracy_probe(SPEC, instance=1)))
+    got = probe(u)
+    assert got.shape == (3, 2)
+    np.testing.assert_array_equal(got[:, 1], generalization_probe(SPEC, instance=1)(u))
+    obj = _build_objective(SPEC, instance=1)
+    x = SPEC.lb + u * (SPEC.ub - SPEC.lb)
+    assert got[0, 0] == obj.metrics(x[0]).train_accuracy

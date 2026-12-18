@@ -19,7 +19,8 @@
 #   <OUT_DIR>/aocc.csv           normalized objective AOCC per portfolio run
 #   <OUT_DIR>/runs.pkl           raw best-so-far curves
 #   <OUT_DIR>/timing.csv         evaluation cost per problem
-#   <OUT_DIR>/generalization.csv GaaB objective-vs-generalization AOCC
+#   <OUT_DIR>/generalization.csv GaaB objective / generalization AOCC, grokking strength
+#   <OUT_DIR>/generalization_runs.pkl  raw objective / train / test curves of those runs
 #   <OUT_DIR>/summary.txt        headline numbers
 #   <OUT_DIR>/train_test/        train-vs-test landscapes, gradient features,
 #                                BBOB at 24 fns x BBOB_INSTANCES, init-scale sweep

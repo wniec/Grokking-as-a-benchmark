@@ -160,10 +160,15 @@ def screen_problem(
     test_threshold: float = 0.95,
     early_factor: float = 2.0,
     return_trace: bool = False,
+    init_seed: int | None = None,
 ):
-    """Screen a single (spec, instance) pair with the reference optimizer."""
+    """Screen a single (spec, instance) pair with the reference optimizer.
+
+    ``init_seed`` picks the starting weights; ``None`` is the suite's own start
+    (seeded by the instance).  :mod:`gaab.multistart` varies it.
+    """
     problem = GrokkingProblem(spec, instance=instance, track_history=False)
-    theta0 = problem.initial_theta(scale=settings.init_scale)
+    theta0 = problem.initial_theta(seed=init_seed, scale=settings.init_scale)
     _, trace = adam_trajectory(problem.objective, theta0, settings)
     verdict, t_fit, t_gen, ratio = classify(
         trace, settings, train_threshold, test_threshold, early_factor

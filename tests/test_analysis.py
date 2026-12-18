@@ -117,3 +117,41 @@ def test_aocc_rejects_an_inverted_range():
     segments = an.segments_from_history([], budget=10, initial_objective=1.0)
     with pytest.raises(ValueError):
         an.aocc_objective(segments, 10, hi=1e-3, lo=1.0)
+
+
+def _grok(history, budget=100):
+    return an.grokking_metrics(an.segments_from_history(history, budget, 2.0))
+
+
+def test_grokking_strength_is_the_delayed_test_gain():
+    got = _grok([rec(10, 1.0, train=1.0, test=0.2), rec(60, 0.5, train=1.0, test=1.0)])
+    assert (got["t_fit"], got["t_gen"]) == (10, 60)
+    assert got["grokking_delay"] == pytest.approx(6.0) and got["grokked"]
+    assert got["test_accuracy_at_fit"] == pytest.approx(0.2)
+    assert got["grokking_strength"] == pytest.approx(0.8)
+
+
+def test_grokking_strength_credits_partial_grokking():
+    got = _grok([rec(10, 1.0, train=1.0, test=0.2), rec(60, 0.5, train=1.0, test=0.7)])
+    assert not got["grokked"] and got["t_gen"] is None
+    assert got["grokking_strength"] == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize(
+    "history",
+    [
+        [rec(10, 1.0, train=0.5, test=0.2), rec(60, 0.5, train=0.8, test=0.9)],  # never fits
+        [rec(10, 1.0, train=1.0, test=0.2)],  # memorizes
+        [rec(10, 1.0, train=1.0, test=1.0)],  # generalizes at once
+        [rec(10, 1.0, train=1.0, test=0.2), rec(19, 0.5, train=1.0, test=1.0)],  # too early
+        [rec(80, 1.0, train=1.0, test=0.2), rec(90, 0.5, train=1.0, test=1.0)],  # 2*t_fit > B
+    ],
+)
+def test_grokking_strength_is_zero_without_a_delayed_gain(history):
+    got = _grok(history)
+    assert got["grokking_strength"] == 0.0 and not got["grokked"]
+
+
+def test_grokking_gain_exactly_at_the_delay_factor_counts():
+    got = _grok([rec(10, 1.0, train=1.0, test=0.2), rec(20, 0.5, train=1.0, test=1.0)])
+    assert got["grokked"] and got["grokking_strength"] == pytest.approx(0.8)

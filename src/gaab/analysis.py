@@ -151,6 +151,42 @@ def hitting_time(
     return None
 
 
+def grokking_metrics(
+    segments: Sequence[Segment],
+    train_threshold: float = 0.99,
+    test_threshold: float = 0.95,
+    delay_factor: float = 2.0,
+) -> dict[str, float | int | bool | None]:
+    """How strongly one run grokked: generalized *after* it had fit the training set.
+
+    ``grokking_strength`` is the test accuracy gained from ``delay_factor * t_fit``
+    onwards, ``max(0, final - just before that point)``, in [0, 1].  It is defined
+    for every run and is 0 for a run that never fits, only memorizes, or
+    generalizes along with fitting.  It needs no test threshold, so it also credits
+    partial grokking, where ``grokked`` (``t_gen >= delay_factor * t_fit``) is
+    all-or-nothing.  It describes *behaviour*, not quality: generalizing at once
+    is the better outcome, and scores 0.
+    """
+    t_fit = hitting_time(segments, train_threshold, "train_accuracy", "above")
+    t_gen = hitting_time(segments, test_threshold, "test_accuracy", "above")
+    delay, strength, at_fit = float("nan"), 0.0, float("nan")
+    if t_fit is not None:
+        # Last evaluation that does not yet count as delayed.
+        early = max(int(np.ceil(delay_factor * t_fit)) - 1, t_fit)
+        at_fit, at_early = curve_at(segments, [t_fit, early], "test_accuracy")
+        strength = max(0.0, segments[-1].test_accuracy - float(at_early))
+        if t_gen is not None:
+            delay = t_gen / t_fit
+    return {
+        "t_fit": t_fit,
+        "t_gen": t_gen,
+        "grokking_delay": delay,
+        "grokked": bool(delay >= delay_factor),
+        "test_accuracy_at_fit": float(at_fit),
+        "grokking_strength": strength,
+    }
+
+
 def ert(hitting_times: Sequence[int | None], budget: int) -> tuple[float, float]:
     """Expected running time and success rate over a set of independent runs.
 
@@ -213,6 +249,12 @@ def ert_table(runs, accuracy_targets: Sequence[float] = DEFAULT_ACCURACY_TARGETS
 def summary_table(runs):
     """Per-optimizer aggregate: the headline table."""
 
+    # Runs recorded before grokking strength existed do not have the column.
+    extra = (
+        {"mean_grokking_strength": ("grokking_strength", "mean")}
+        if "grokking_strength" in runs
+        else {}
+    )
     agg = (
         runs.groupby("optimizer", sort=False)
         .agg(
@@ -224,6 +266,7 @@ def summary_table(runs):
             mean_final_test_accuracy=("final_test_accuracy", "mean"),
             mean_best_test_accuracy=("best_test_accuracy", "mean"),
             grokked_fraction=("grokked", "mean"),
+            **extra,
         )
         .reset_index()
         .sort_values("mean_aocc_objective", ascending=False)

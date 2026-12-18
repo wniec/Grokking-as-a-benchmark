@@ -86,6 +86,48 @@ def cmd_screen(args) -> int:
     return 0
 
 
+def cmd_multistart(args) -> int:
+    from gaab.multistart import filter_suite, rate_table, run_starts
+    from gaab.screening import AdamSettings
+
+    suite = _load_suite(args)
+    if args.instances:
+        suite.spec_instances = {}  # an explicit --instances overrides the curation
+    reports = run_starts(
+        suite,
+        os.path.join(args.output_dir, "multistart.csv"),
+        starts=args.starts,
+        settings=AdamSettings(steps=args.steps),
+        jobs=args.jobs,
+    )
+    table = rate_table(reports, args.min_rate)
+    rates_path = os.path.join(args.output_dir, "multistart_rates.csv")
+    table.to_csv(rates_path, index=False)
+
+    print(f"\nOutcome of {len(reports)} runs:")
+    print(reports["verdict"].value_counts(normalize=True).round(3).to_string())
+    print(f"\nInstances (of {len(table)}) and problems left at each minimum grokking rate:")
+    for rate in sorted({0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, args.min_rate}):
+        left = table[table["grokking_rate"] >= rate - 1e-12]
+        mark = "  <- --min-rate" if rate == args.min_rate else ""
+        print(
+            f"  {rate:4.2f}: {len(left):>4} instances, "
+            f"{left['problem'].nunique():>4} problems{mark}"
+        )
+    print(f"\nRates -> {rates_path}")
+
+    kept = filter_suite(suite, table)
+    if kept is None:
+        print("No instance reached --min-rate, so no suite was written.")
+        return 1
+    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+    kept.save(args.out)
+    print(
+        f"Kept {len(kept.specs)}/{len(suite.specs)} problems ({len(kept)} instances) -> {args.out}"
+    )
+    return 0
+
+
 def cmd_run(args) -> int:
     from gaab.runner import RunConfig, run_suite
 
@@ -118,7 +160,9 @@ def cmd_run(args) -> int:
 
     print("\n" + summary_table(runs).to_string(index=False))
     if args.plots:
-        cmd_analyze(argparse.Namespace(results=args.output_dir, out=None, target=None))
+        cmd_analyze(
+            argparse.Namespace(results=args.output_dir, out=None, target=None, suite=args.suite)
+        )
     return 0
 
 

@@ -2,6 +2,8 @@
 
 screen      run the gradient reference over a candidate grid and write a
             curated suite containing only the problems that grok
+multistart  re-screen a suite from several starting points and keep the
+            problems that grok from most of them
 run         benchmark one or more optimizers on a suite, writing CSVs
 analyze     turn a results directory into tables and figures
 suite       describe a curated suite
@@ -14,7 +16,14 @@ import argparse
 import sys
 from collections.abc import Sequence
 
-from gaab.commands import cmd_analyze, cmd_optimizers, cmd_run, cmd_screen, cmd_suite
+from gaab.commands import (
+    cmd_analyze,
+    cmd_multistart,
+    cmd_optimizers,
+    cmd_run,
+    cmd_screen,
+    cmd_suite,
+)
 
 
 def _add_suite_args(parser: argparse.ArgumentParser) -> None:
@@ -86,6 +95,25 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--output-dir", default="results")
     s.add_argument("--plots", action="store_true")
     s.set_defaults(func=cmd_screen)
+
+    k = sub.add_parser("multistart", help="keep the problems that grok from most starting points")
+    _add_suite_args(k)
+    k.add_argument("--starts", type=int, default=10, help="fresh initializations per instance")
+    k.add_argument(
+        "--min-rate",
+        type=float,
+        default=0.6,
+        help="keep an instance if at least this fraction of its starts grok",
+    )
+    k.add_argument("--steps", type=int, default=60_000, help="Adam steps per run")
+    k.add_argument("--jobs", type=int, default=1)
+    k.add_argument("--out", required=True, help="path for the filtered suite JSON")
+    k.add_argument(
+        "--output-dir",
+        default="results/multistart",
+        help="where the CSVs go; runs already saved there are reused",
+    )
+    k.set_defaults(func=cmd_multistart)
 
     r = sub.add_parser("run", help="benchmark optimizers on a curated suite")
     r.add_argument(

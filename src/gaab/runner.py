@@ -65,14 +65,6 @@ def _run_seed(base: int, problem_name: str, instance: int, rep: int) -> int:
 
 def _row_from_segments(segments, budget, problem, config, meta) -> dict:
     hi = problem.random_guess_loss
-    t_fit = an.hitting_time(segments, config.train_threshold, "train_accuracy", "above")
-    t_gen = an.hitting_time(segments, config.test_threshold, "test_accuracy", "above")
-    delay = float("nan")
-    grokked = False
-    if t_fit is not None and t_gen is not None:
-        delay = t_gen / max(t_fit, 1)
-        grokked = delay >= config.grokking_delay_factor
-
     last = segments[-1]
     row = {
         **meta,
@@ -85,10 +77,12 @@ def _row_from_segments(segments, budget, problem, config, meta) -> dict:
         "aocc_test_accuracy": an.aocc_accuracy(segments, budget, "test_accuracy"),
         "aocc_train_accuracy": an.aocc_accuracy(segments, budget, "train_accuracy"),
         "random_guess_loss": hi,
-        "t_fit": t_fit,
-        "t_gen": t_gen,
-        "grokking_delay": delay,
-        "grokked": grokked,
+        **an.grokking_metrics(
+            segments,
+            config.train_threshold,
+            config.test_threshold,
+            config.grokking_delay_factor,
+        ),
     }
     for target in config.accuracy_targets:
         row[f"t_acc_{target:g}"] = an.hitting_time(segments, target, "test_accuracy", "above")

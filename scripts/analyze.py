@@ -10,6 +10,8 @@ generalization.csv) and it produces every figure and headline number:
                                                suite and control, dimension check
     * <results>/bench_atlas_verdict.png        ELA map + optimizer discrimination
     * <results>/generalization_vs_objective.png  obj vs generalization AOCC on GaaB
+    * <results>/discrimination.png             which metrics (objective, generalization,
+                                               grokking strength) separate the optimizers
 
   computed locally (differentiable NN landscapes; needs scikit-learn):
     * <results>/landscape/landscape_minima_plateaus.png   local minima + plateaus
@@ -76,6 +78,10 @@ def main():
         outputs.append(r / "suite_landscape.png")
     if run("plot_bench_atlas.py", "--results", r):
         outputs += [r / "bench_atlas_verdict.png", r / "generalization_vs_objective.png"]
+
+    # which metrics separate the optimizers beyond seed noise, grokking included
+    if (r / "generalization.csv").exists() and run("discrimination.py", "--results", r):
+        outputs.append(r / "discrimination.png")
 
     # 3) local, from-scratch landscape probes (multistart minima + plateaus), on
     #    every differentiable suite, dimension-matched to the GaaB sample
