@@ -61,11 +61,13 @@ scripts/
   # benchmark characterization -- data generation (on HPC, via bench-atlas)
   bench_atlas_compare.py         ELA + optimizer portfolio + timing over all suites
   bench_atlas_generalization.py  re-score the GaaB portfolio by generalization
+  lambda_report.py    optimizer outcomes per lambda (run by hpc/lambda_suite.slurm)
   # local analysis of downloaded data -- ONE command drives the rest
   analyze.py          run ALL analysis on downloaded HPC data (+ local probes)
   plot_bench_atlas.py / analyze_suites.py / landscape_probes.py   (its pieces)
   bench_atlas_lib.py / bench_atlas_report.py / ela_space.py / figstyle.py / ...   helpers
 hpc/generate_data.slurm   the single HPC data generator, see hpc/README.md
+hpc/lambda_suite.slurm    the unscreened lambda suite: build it, run optimizers, report
 suites/grokking_v1_robust.json   the shipped robust suite
 ```
 

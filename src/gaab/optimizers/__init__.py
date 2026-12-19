@@ -9,8 +9,8 @@ Every optimizer has the signature::
 best point found.  Nothing here reads the objective's internals, so a
 third-party algorithm can be dropped in by registering it in ``OPTIMIZERS``.
 
-The one exception is ``adam``, the gradient-based reference: it *does* use the
-analytic gradients, and is included precisely so the plots show how much of the
+The exceptions are the gradient-based references ``adam`` and ``bfgs``: they *do*
+use the analytic gradients, and are included precisely so the plots show how much of the
 gap to grokking is inherent to the landscape rather than to black-box search.
 """
 
@@ -31,6 +31,7 @@ from gaab.optimizers.limited_memory import lm_cma_es, lm_ma_es
 from gaab.optimizers.lowdim import LOW_DIM_OPTIMIZERS
 from gaab.optimizers.simple import (
     adam,
+    bfgs,
     differential_evolution,
     local_random_search,
     pso,
@@ -54,6 +55,7 @@ OPTIMIZERS: dict[str, Solver] = {
     "block_coordinate_cma": block_coordinate_cma,
     "pycma_es": pycma_es,
     "adam": adam,
+    "bfgs": bfgs,
 }
 
 # Optional Nevergrad-backed large-scale methods; registered by name so they show
@@ -95,7 +97,12 @@ DEFAULT_BENCHMARK_OPTIMIZERS: tuple[str, ...] = (
 )
 
 #: Methods that use gradients; excluded from black-box-only comparisons.
-GRADIENT_BASED = frozenset({"adam"})
+GRADIENT_BASED = frozenset({"adam", "bfgs"})
+
+#: Methods that converge and stop before the budget is spent.  The runner scores
+#: them over the full budget, holding the final incumbent, so that stopping
+#: early does not shorten the horizon their AOCC is computed on.
+STOPS_EARLY = frozenset({"bfgs"})
 
 #: Methods that optimize a low-dimensional *slice* of the weight space at a
 #: time -- a random linear embedding or an axis-aligned coordinate block -- and
@@ -118,7 +125,7 @@ LARGE_SCALE = frozenset(
 #: Optimizers that need an optional third-party package.  ``optional_dependency``
 #: returns the missing one (or None), so runners/tests can skip cleanly instead
 #: of failing when it is absent.
-OPTIONAL_OPTIMIZERS = frozenset({"pycma_es", "vkd_cma_es"} | set(NEVERGRAD_METHODS))
+OPTIONAL_OPTIMIZERS = frozenset({"bfgs", "pycma_es", "vkd_cma_es"} | set(NEVERGRAD_METHODS))
 
 
 def optional_dependency(name: str) -> str | None:
@@ -127,6 +134,8 @@ def optional_dependency(name: str) -> str | None:
         module = "cma"
     elif name in NEVERGRAD_METHODS:
         module = "nevergrad"
+    elif name == "bfgs":
+        module = "scipy"
     else:
         module = None
     if module is None:
@@ -152,9 +161,11 @@ __all__ = [
     "NEVERGRAD_METHODS",
     "OPTIMIZERS",
     "OPTIONAL_OPTIMIZERS",
+    "STOPS_EARLY",
     "SUBSPACE",
     "Solver",
     "adam",
+    "bfgs",
     "block_coordinate_cma",
     "cma_es",
     "default_sigma0",

@@ -142,6 +142,20 @@ PRESETS: dict[str, dict[str, Sequence]] = {
         },
         "max_variables": DEFAULT_MAX_VARIABLES,
     },
+    # The lambda suite: an UNSCREENED full factorial, so no optimizer's success
+    # decides what is in it and grokking is an outcome, not an entry condition.
+    # The same three dense shapes and one split at every p; only full-rank
+    # weights.  reg = 0 is the no-regularization baseline: f is then not
+    # coercive (cross-entropy can approach 0 as the weights grow).
+    "lambda": {
+        "p": (7, 11, 13),
+        "shape": ((2, 6), (2, 8), (3, 6)),
+        "rank": (None,),
+        "rank_targets": (("W1",),),
+        "reg_strength": (0.0, 0.001, 0.1, 0.5, 1.0, 2.0),
+        "train_frac": (0.8,),
+        "max_variables": DEFAULT_MAX_VARIABLES,
+    },
     # Above the 200-parameter ceiling ON PURPOSE: for exercising LM-CMA-ES /
     # LM-MA-ES on high-dimensional grokking problems.  Opt in explicitly; it is
     # never screened into the shipped suite.

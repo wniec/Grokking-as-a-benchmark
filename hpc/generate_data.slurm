@@ -58,7 +58,22 @@ SAMPLE="${SAMPLE:-$GAAB_SAMPLE}"       # problems per main suite, paired to GaaB
 CONTROL_SAMPLE="${CONTROL_SAMPLE:-16}" # problems per control suite
 SUITES="${SUITES:-gaab mnist cornn tabular teacher bbob}"
 CONTROLS="${CONTROLS:-gaab-relu gaab-tanh gaab-rand gaab-rejects mnist-quad cornn-quad tabular-quad teacher-quad}"
-TASKS="${TASKS:-gaab-sub gaab-mul parity}"   # other grokking tasks (sampled like controls)
+# The suite under study: grokking_v2 once build_suite.slurm has installed it, else v1.
+if [[ -s "$GAAB/suites/grokking_v2_stable.json" ]]; then
+    GAAB_SUITE="${GAAB_SUITE:-$GAAB/suites/grokking_v2_stable.json}"
+fi
+GAAB_SUITE="${GAAB_SUITE:-$GAAB/suites/grokking_v1_robust.json}"
+# The screened suite it came from: whatever is not in it counts as a screening reject.
+case "$GAAB_SUITE" in
+    *_stable.json) REFERENCE_SUITE="${REFERENCE_SUITE:-${GAAB_SUITE%_stable.json}.json}" ;;
+    *)             REFERENCE_SUITE="${REFERENCE_SUITE:-$GAAB/suites/grokking_v1.json}" ;;
+esac
+# Other grokking tasks (sampled like controls); sub / mul only if any of them grokked.
+DEFAULT_TASKS="parity"
+for op in mul sub; do
+    if [[ -s "${GAAB_SUITE%.json}_$op.json" ]]; then DEFAULT_TASKS="gaab-$op $DEFAULT_TASKS"; fi
+done
+TASKS="${TASKS:-$DEFAULT_TASKS}"
 BUDGET="${BUDGET:-300}"            # portfolio evals/dim (bench-atlas default 1000)
 REPS="${REPS:-3}"                  # portfolio replicates per (problem, optimizer)
 # ELA at GaaB's d~100-200 is slow (~3 min/problem) and memory-light: a modest
@@ -74,12 +89,13 @@ BBOB_INSTANCES="${BBOB_INSTANCES:-2}"  # all 24 functions x this many, per GaaB 
 ROI_SCALES="${ROI_SCALES:-0.5 1 2}"  # NN region = init distribution x alpha (BBOB: [-5,5])
 
 echo "host=$(hostname) cpus=${JOBS} out=${OUT_DIR} started=$(date -Is)"
+echo "suite=${GAAB_SUITE} reference=${REFERENCE_SUITE} tasks=${TASKS}"
 
 # --- 1) ELA + portfolio + timing over every suite, dimension-matched ----------
 # shellcheck disable=SC2086  # SUITES / CONTROLS / TASKS are deliberately word-split
 srun "$PY" scripts/bench_atlas_compare.py \
-    --gaab-suite    "$GAAB/suites/grokking_v1_robust.json" \
-    --reference-suite "$GAAB/suites/grokking_v1.json" \
+    --gaab-suite    "$GAAB_SUITE" \
+    --reference-suite "$REFERENCE_SUITE" \
     --gaab-sample   "$GAAB_SAMPLE" \
     --suites        $SUITES $CONTROLS $TASKS \
     --parity-suite  "$GAAB/suites/parity_v1.json" \
@@ -97,7 +113,7 @@ srun "$PY" scripts/bench_atlas_compare.py \
 
 # --- 2) re-score the GaaB portfolio by generalization (test accuracy) -------
 srun "$PY" scripts/bench_atlas_generalization.py \
-    --gaab-suite    "$GAAB/suites/grokking_v1_robust.json" \
+    --gaab-suite    "$GAAB_SUITE" \
     --gaab-sample   "$GAAB_SAMPLE" \
     --budget-per-dim "$BUDGET" \
     --reps          "$REPS" \
@@ -111,8 +127,8 @@ srun "$PY" scripts/bench_atlas_generalization.py \
 # --- 3) train vs test landscapes, gradient features, BBOB panel, init-scale sweep ---
 # shellcheck disable=SC2086
 srun "$PY" scripts/landscape_train_test.py \
-    --gaab-suite    "$GAAB/suites/grokking_v1_robust.json" \
-    --reference-suite "$GAAB/suites/grokking_v1.json" \
+    --gaab-suite    "$GAAB_SUITE" \
+    --reference-suite "$REFERENCE_SUITE" \
     --gaab-sample   "$TT_GAAB_SAMPLE" \
     --suites        $TT_SUITES \
     --bbob-instances "$BBOB_INSTANCES" \

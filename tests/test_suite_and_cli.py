@@ -50,6 +50,15 @@ def test_overrides_narrow_the_grid():
     assert {s.reg_strength for s in specs} == {1.0}
 
 
+def test_lambda_suite_is_a_full_rank_factorial():
+    specs = candidate_specs("lambda")
+    assert {s.rank for s in specs} == {None}  # no low-rank approximation
+    regs = {s.reg_strength for s in specs}
+    networks = {(s.p, s.embed_dim, s.hidden_dim, s.train_frac) for s in specs}
+    assert 0.0 in regs and max(regs) == 2.0
+    assert len(specs) == len(networks) * len(regs)  # nothing dropped by the ceiling
+
+
 def test_candidate_suite_is_iterable():
     suite = candidate_suite("quick", instances=(1,))
     first = next(iter(suite))
@@ -227,8 +236,9 @@ def test_cli_screen_writes_a_curated_suite(tmp_path):
 def test_grids_sweep_the_weak_regularization_regime():
     # The reg axis is a fine weak-regularization sweep: >= 10 values, reaching
     # below 1e-4 and capped at 0.05.  ``default`` alone also probes strong
-    # regularization, up to 2.0, and leaves it to the screen to reject.
-    for preset in PRESETS:
+    # regularization, up to 2.0, and leaves it to the screen to reject.  The
+    # ``lambda`` suite is not a screening grid: its levels are tested above.
+    for preset in set(PRESETS) - {"lambda"}:
         reg = sorted(PRESETS[preset]["reg_strength"])
         ceiling = 2.0 if preset == "default" else 0.05
         assert len(reg) >= 10

@@ -1,0 +1,356 @@
+{
+  "instances": [
+    1,
+    2,
+    3
+  ],
+  "spec_instances": {
+    "GaaB_mul_p7_e3_h8_r6W1W2_reg1e-05_tf0.8": [
+      1
+    ],
+    "GaaB_mul_p7_e3_h8_r6W1W2_reg0.1_tf0.8": [
+      3
+    ],
+    "GaaB_mul_p7_e2_h8_r6W1W2_reg0.05_tf0.8": [
+      3
+    ],
+    "GaaB_mul_p7_e3_h8_r6W1W2_reg0.003_tf0.8": [
+      1
+    ],
+    "GaaB_mul_p7_e3_h8_r6W1W2_reg0.03_tf0.8": [
+      1
+    ],
+    "GaaB_mul_p7_e3_h8_r6W1W2_reg0.01_tf0.8": [
+      1
+    ],
+    "GaaB_mul_p7_e3_h8_r6W1W2_reg0.0003_tf0.8": [
+      1
+    ],
+    "GaaB_mul_p7_e2_h8_r6W1W2_reg0.03_tf0.8": [
+      3
+    ],
+    "GaaB_mul_p7_e3_h8_r6W1W2_reg0.05_tf0.8": [
+      1
+    ],
+    "GaaB_mul_p7_e3_h8_r6W1W2_reg3e-05_tf0.8": [
+      1
+    ],
+    "GaaB_mul_p7_e3_h8_r6W1W2_reg0.02_tf0.8": [
+      1
+    ],
+    "GaaB_mul_p7_e2_h8_r6W1W2_reg0.02_tf0.8": [
+      3
+    ],
+    "GaaB_mul_p7_e3_h8_r6W1W2_reg0.001_tf0.8": [
+      1
+    ],
+    "GaaB_mul_p7_e3_h8_r6W1W2_reg0.2_tf0.8": [
+      3
+    ],
+    "GaaB_mul_p7_e3_h8_r6W1W2_reg0.0001_tf0.8": [
+      1
+    ]
+  },
+  "specs": [
+    {
+      "p": 7,
+      "embed_dim": 2,
+      "hidden_dim": 8,
+      "rank": 6,
+      "reg_strength": 0.02,
+      "train_frac": 0.8,
+      "op": "mul",
+      "activation": "quad",
+      "rank_targets": [
+        "W1",
+        "W2"
+      ],
+      "projection_dim": null,
+      "lb": -10.0,
+      "ub": 10.0,
+      "problem_id": 13,
+      "name": "GaaB_mul_p7_e2_h8_r6W1W2_reg0.02_tf0.8",
+      "n_variables": 151
+    },
+    {
+      "p": 7,
+      "embed_dim": 2,
+      "hidden_dim": 8,
+      "rank": 6,
+      "reg_strength": 0.03,
+      "train_frac": 0.8,
+      "op": "mul",
+      "activation": "quad",
+      "rank_targets": [
+        "W1",
+        "W2"
+      ],
+      "projection_dim": null,
+      "lb": -10.0,
+      "ub": 10.0,
+      "problem_id": 14,
+      "name": "GaaB_mul_p7_e2_h8_r6W1W2_reg0.03_tf0.8",
+      "n_variables": 151
+    },
+    {
+      "p": 7,
+      "embed_dim": 2,
+      "hidden_dim": 8,
+      "rank": 6,
+      "reg_strength": 0.05,
+      "train_frac": 0.8,
+      "op": "mul",
+      "activation": "quad",
+      "rank_targets": [
+        "W1",
+        "W2"
+      ],
+      "projection_dim": null,
+      "lb": -10.0,
+      "ub": 10.0,
+      "problem_id": 15,
+      "name": "GaaB_mul_p7_e2_h8_r6W1W2_reg0.05_tf0.8",
+      "n_variables": 151
+    },
+    {
+      "p": 7,
+      "embed_dim": 3,
+      "hidden_dim": 8,
+      "rank": 6,
+      "reg_strength": 1e-05,
+      "train_frac": 0.8,
+      "op": "mul",
+      "activation": "quad",
+      "rank_targets": [
+        "W1",
+        "W2"
+      ],
+      "projection_dim": null,
+      "lb": -10.0,
+      "ub": 10.0,
+      "problem_id": 16,
+      "name": "GaaB_mul_p7_e3_h8_r6W1W2_reg1e-05_tf0.8",
+      "n_variables": 174
+    },
+    {
+      "p": 7,
+      "embed_dim": 3,
+      "hidden_dim": 8,
+      "rank": 6,
+      "reg_strength": 3e-05,
+      "train_frac": 0.8,
+      "op": "mul",
+      "activation": "quad",
+      "rank_targets": [
+        "W1",
+        "W2"
+      ],
+      "projection_dim": null,
+      "lb": -10.0,
+      "ub": 10.0,
+      "problem_id": 17,
+      "name": "GaaB_mul_p7_e3_h8_r6W1W2_reg3e-05_tf0.8",
+      "n_variables": 174
+    },
+    {
+      "p": 7,
+      "embed_dim": 3,
+      "hidden_dim": 8,
+      "rank": 6,
+      "reg_strength": 0.0001,
+      "train_frac": 0.8,
+      "op": "mul",
+      "activation": "quad",
+      "rank_targets": [
+        "W1",
+        "W2"
+      ],
+      "projection_dim": null,
+      "lb": -10.0,
+      "ub": 10.0,
+      "problem_id": 18,
+      "name": "GaaB_mul_p7_e3_h8_r6W1W2_reg0.0001_tf0.8",
+      "n_variables": 174
+    },
+    {
+      "p": 7,
+      "embed_dim": 3,
+      "hidden_dim": 8,
+      "rank": 6,
+      "reg_strength": 0.0003,
+      "train_frac": 0.8,
+      "op": "mul",
+      "activation": "quad",
+      "rank_targets": [
+        "W1",
+        "W2"
+      ],
+      "projection_dim": null,
+      "lb": -10.0,
+      "ub": 10.0,
+      "problem_id": 19,
+      "name": "GaaB_mul_p7_e3_h8_r6W1W2_reg0.0003_tf0.8",
+      "n_variables": 174
+    },
+    {
+      "p": 7,
+      "embed_dim": 3,
+      "hidden_dim": 8,
+      "rank": 6,
+      "reg_strength": 0.001,
+      "train_frac": 0.8,
+      "op": "mul",
+      "activation": "quad",
+      "rank_targets": [
+        "W1",
+        "W2"
+      ],
+      "projection_dim": null,
+      "lb": -10.0,
+      "ub": 10.0,
+      "problem_id": 20,
+      "name": "GaaB_mul_p7_e3_h8_r6W1W2_reg0.001_tf0.8",
+      "n_variables": 174
+    },
+    {
+      "p": 7,
+      "embed_dim": 3,
+      "hidden_dim": 8,
+      "rank": 6,
+      "reg_strength": 0.003,
+      "train_frac": 0.8,
+      "op": "mul",
+      "activation": "quad",
+      "rank_targets": [
+        "W1",
+        "W2"
+      ],
+      "projection_dim": null,
+      "lb": -10.0,
+      "ub": 10.0,
+      "problem_id": 21,
+      "name": "GaaB_mul_p7_e3_h8_r6W1W2_reg0.003_tf0.8",
+      "n_variables": 174
+    },
+    {
+      "p": 7,
+      "embed_dim": 3,
+      "hidden_dim": 8,
+      "rank": 6,
+      "reg_strength": 0.01,
+      "train_frac": 0.8,
+      "op": "mul",
+      "activation": "quad",
+      "rank_targets": [
+        "W1",
+        "W2"
+      ],
+      "projection_dim": null,
+      "lb": -10.0,
+      "ub": 10.0,
+      "problem_id": 22,
+      "name": "GaaB_mul_p7_e3_h8_r6W1W2_reg0.01_tf0.8",
+      "n_variables": 174
+    },
+    {
+      "p": 7,
+      "embed_dim": 3,
+      "hidden_dim": 8,
+      "rank": 6,
+      "reg_strength": 0.02,
+      "train_frac": 0.8,
+      "op": "mul",
+      "activation": "quad",
+      "rank_targets": [
+        "W1",
+        "W2"
+      ],
+      "projection_dim": null,
+      "lb": -10.0,
+      "ub": 10.0,
+      "problem_id": 23,
+      "name": "GaaB_mul_p7_e3_h8_r6W1W2_reg0.02_tf0.8",
+      "n_variables": 174
+    },
+    {
+      "p": 7,
+      "embed_dim": 3,
+      "hidden_dim": 8,
+      "rank": 6,
+      "reg_strength": 0.03,
+      "train_frac": 0.8,
+      "op": "mul",
+      "activation": "quad",
+      "rank_targets": [
+        "W1",
+        "W2"
+      ],
+      "projection_dim": null,
+      "lb": -10.0,
+      "ub": 10.0,
+      "problem_id": 24,
+      "name": "GaaB_mul_p7_e3_h8_r6W1W2_reg0.03_tf0.8",
+      "n_variables": 174
+    },
+    {
+      "p": 7,
+      "embed_dim": 3,
+      "hidden_dim": 8,
+      "rank": 6,
+      "reg_strength": 0.05,
+      "train_frac": 0.8,
+      "op": "mul",
+      "activation": "quad",
+      "rank_targets": [
+        "W1",
+        "W2"
+      ],
+      "projection_dim": null,
+      "lb": -10.0,
+      "ub": 10.0,
+      "problem_id": 25,
+      "name": "GaaB_mul_p7_e3_h8_r6W1W2_reg0.05_tf0.8",
+      "n_variables": 174
+    },
+    {
+      "p": 7,
+      "embed_dim": 3,
+      "hidden_dim": 8,
+      "rank": 6,
+      "reg_strength": 0.1,
+      "train_frac": 0.8,
+      "op": "mul",
+      "activation": "quad",
+      "rank_targets": [
+        "W1",
+        "W2"
+      ],
+      "projection_dim": null,
+      "lb": -10.0,
+      "ub": 10.0,
+      "problem_id": 26,
+      "name": "GaaB_mul_p7_e3_h8_r6W1W2_reg0.1_tf0.8",
+      "n_variables": 174
+    },
+    {
+      "p": 7,
+      "embed_dim": 3,
+      "hidden_dim": 8,
+      "rank": 6,
+      "reg_strength": 0.2,
+      "train_frac": 0.8,
+      "op": "mul",
+      "activation": "quad",
+      "rank_targets": [
+        "W1",
+        "W2"
+      ],
+      "projection_dim": null,
+      "lb": -10.0,
+      "ub": 10.0,
+      "problem_id": 27,
+      "name": "GaaB_mul_p7_e3_h8_r6W1W2_reg0.2_tf0.8",
+      "n_variables": 174
+    }
+  ]
+}

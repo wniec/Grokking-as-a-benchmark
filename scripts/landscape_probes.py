@@ -51,12 +51,16 @@ class _Probe:
         self.lb, self.ub = lb, ub
 
 
-def comparison_probes(suites, gaab_suite, gaab_sample, control_sample):
+def comparison_probes(suites, gaab_suite, gaab_sample, control_sample, reference_suite):
     """One probe per dimension-matched comparison problem (see gaab.comparison)."""
     from gaab.comparison import build_comparison, entry_objective
 
     entries = build_comparison(
-        gaab_suite, gaab_sample, suites=suites, control_sample=control_sample
+        gaab_suite,
+        gaab_sample,
+        suites=suites,
+        control_sample=control_sample,
+        reference_suite=reference_suite,
     )
     out = []
     for e in entries:
@@ -166,6 +170,11 @@ def main():
 
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--gaab-suite", default="suites/grokking_v1_robust.json")
+    ap.add_argument(
+        "--reference-suite",
+        default="suites/grokking_v1.json",
+        help="screened suite whose complement gaab-rejects draws from",
+    )
     ap.add_argument("--gaab-sample", type=int, default=10)
     ap.add_argument(
         "--suites",
@@ -180,7 +189,13 @@ def main():
     ap.add_argument("--out", default="results/landscape")
     args = ap.parse_args()
 
-    probes = comparison_probes(args.suites, args.gaab_suite, args.gaab_sample, args.control_sample)
+    probes = comparison_probes(
+        args.suites,
+        args.gaab_suite,
+        args.gaab_sample,
+        args.control_sample,
+        args.reference_suite,
+    )
     dims = pd.DataFrame({"suite": [p.suite for p in probes], "dim": [p.dim for p in probes]})
     print(f"{len(probes)} problems, dimension-matched to GaaB:")
     print(dims.groupby("suite")["dim"].describe()[["count", "min", "50%", "max"]].to_string())

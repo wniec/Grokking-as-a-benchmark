@@ -135,3 +135,14 @@ def test_parallel_and_serial_agree(tmp_path):
     a = serial.set_index(key)["final_objective"].sort_index()
     b = parallel.set_index(key)["final_objective"].sort_index()
     assert np.allclose(a.to_numpy(), b.to_numpy())
+
+
+def test_bfgs_is_scored_over_the_full_budget_after_it_stops():
+    pytest.importorskip("scipy")
+    spec = ProblemSpec(p=7, embed_dim=2, hidden_dim=8, reg_strength=0.5, activation="quad")
+    config = RunConfig(optimizers=["bfgs"], budget=20_000)
+    problem = GrokkingProblem(spec, instance=1)
+    row, curves = run_single(spec, 1, "bfgs", config, 0, problem=problem)
+    assert row["evaluations"] < config.budget  # converged
+    assert row["budget"] == curves[-1]["evaluations"] == config.budget
+    assert row["final_objective"] < problem.random_guess_loss

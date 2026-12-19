@@ -64,17 +64,31 @@ Then download `OUT_DIR` and run the analysis locally — see the repo README.
 ## Rebuild the suite
 
 `hpc/build_suite.slurm` rebuilds the suite itself, in one job: screen → global-minimum
-gate → refine → keep only problems that survived on every screened instance. It writes
-everything to `OUT_DIR` (the result is `grokking_stable.json`) and leaves `suites/` alone.
+gate → refine → keep only problems that survived on every screened instance → re-screen
+those under `a - b` and `a * b` → install the results into `suites/` as `grokking_v2*.json`
+(`NAME` changes the name). Old suites stay; a different suite is never overwritten.
+`generate_data.slurm` then uses `grokking_v2_stable.json` by itself (`GAAB_SUITE` overrides).
 
 ```bash
 mkdir -p hpc/logs
 sbatch --export=ALL,OUT_DIR=results/suite_build hpc/build_suite.slurm
 
-# knobs (see the header): PRESET INSTANCES STEPS MIN_FRACTION RESTARTS MEMORIZERS BAND
-INSTANCES="1 2 3 4 5" MIN_FRACTION=1.0 \
+# knobs (see the header): PRESET INSTANCES STEPS MIN_FRACTION RESTARTS MEMORIZERS BAND NAME
+INSTANCES="1 2 3 4 5" MIN_FRACTION=1.0 NAME=grokking_v2_5inst \
     sbatch --export=ALL,OUT_DIR=results/suite_build_5 hpc/build_suite.slurm
 ```
 
-Resubmitting with the same `OUT_DIR` skips a finished screen or gate; use a new one when
+Resubmitting with the same `OUT_DIR` skips the finished long steps; use a new one when
 you change a setting.
+
+## The λ suite
+
+`hpc/lambda_suite.slurm` builds `suites/lambda_v1.json` (9 full-rank networks × 6 values
+of λ from 0 to 2, 3 instances each, nothing screened out), runs Adam, dense BFGS and
+full-covariance CMA-ES on it from the network's own initialization, and writes
+`by_lambda.csv`, `per_problem.csv` and `runs.csv` to `results/lambda_v1`.
+
+```bash
+sbatch hpc/lambda_suite.slurm                                             # pilot: one network per p
+PROBLEMS=all OUT_DIR=results/lambda_full sbatch hpc/lambda_suite.slurm    # all 54 problems
+```

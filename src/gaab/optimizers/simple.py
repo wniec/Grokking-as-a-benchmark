@@ -202,6 +202,47 @@ def adam(
     return _finish(f, x)
 
 
+def bfgs(problem, budget: int, rng: np.random.Generator, x0=None, **kw) -> np.ndarray:
+    """Dense BFGS (scipy): the full n x n inverse Hessian, no limited memory.
+
+    Gradient-based, like ``adam``: one evaluation is one loss-and-gradient call.
+    A single trajectory from ``x0``.  When scipy stops (converged, or its line
+    search fails) the Hessian is reset and it continues from the best point; it
+    ends once that brings no progress, usually well before the budget is spent.
+    """
+    try:
+        from scipy.optimize import minimize
+    except ImportError as exc:  # pragma: no cover - optional dependency
+        raise ImportError("bfgs requires the optional `scipy` package.") from exc
+
+    if not hasattr(problem, "objective"):
+        raise TypeError("bfgs needs a GrokkingProblem (it uses analytic gradients).")
+    f = _BudgetedProblem(problem, budget)
+    start = (
+        initial_point(problem, rng, kw.get("x0_mode", "init"))
+        if x0 is None
+        else np.asarray(x0, float).copy()
+    )
+
+    def value_and_grad(x):
+        y = f(x)
+        _, g = problem.objective.loss_and_grad(x)
+        return y, np.nan_to_num(g, nan=0.0, posinf=0.0, neginf=0.0)
+
+    options = {"gtol": 1e-12, "maxiter": budget}
+    try:
+        previous, x = np.inf, start
+        while f.remaining > 0:
+            with np.errstate(all="ignore"):
+                minimize(value_and_grad, x, jac=True, method="BFGS", options=options)
+            if f.best_x is None or not f.best_y < previous * (1.0 - 1e-9):
+                break
+            previous, x = f.best_y, f.best_x
+    except _BudgetedProblem.Exhausted:
+        pass
+    return _finish(f, start)
+
+
 def separable_nes(
     problem,
     budget: int,

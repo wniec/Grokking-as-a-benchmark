@@ -50,8 +50,12 @@ def _rejects(targets, reference_suite, tolerance):
     from gaab.problem import GrokkingSuite
     from gaab.suite import candidate_specs
 
-    kept = {s.name for s in GrokkingSuite.load(reference_suite).specs}
-    pool = [s for s in candidate_specs("default") if s.name not in kept]
+    reference = GrokkingSuite.load(reference_suite).specs
+    kept = {s.name for s in reference}
+    # The default grid can be wider than the one the reference was screened from;
+    # a candidate at a reg_strength the reference never kept may be unscreened.
+    regs = {s.reg_strength for s in reference}
+    pool = [s for s in candidate_specs("default") if s.name not in kept and s.reg_strength in regs]
     pool.sort(key=lambda s: s.name)
     dims, used, rng = [s.n_variables for s in pool], set(), np.random.default_rng(0)
     out = []

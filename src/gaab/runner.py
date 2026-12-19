@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from gaab import analysis as an
-from gaab.optimizers import GRADIENT_BASED, get_optimizer
+from gaab.optimizers import GRADIENT_BASED, STOPS_EARLY, get_optimizer
 from gaab.parallel import map_unordered
 from gaab.problem import (
     GrokkingProblem,
@@ -112,7 +112,9 @@ def run_single(
     solver(problem, config.budget, rng, x0_mode=config.x0_mode)
     elapsed = time.perf_counter() - started
 
-    budget = min(config.budget, max(problem.state.evaluations, 1))
+    budget = config.budget
+    if optimizer not in STOPS_EARLY:
+        budget = min(budget, max(problem.state.evaluations, 1))
     segments = an.segments_from_history(problem.history, budget, problem.random_guess_loss)
 
     meta = {
