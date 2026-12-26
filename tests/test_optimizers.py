@@ -5,7 +5,6 @@ from gaab.optimizers import (
     GRADIENT_BASED,
     OPTIMIZERS,
     OPTIONAL_OPTIMIZERS,
-    SUBSPACE,
     get_optimizer,
     initial_point,
 )
@@ -21,12 +20,7 @@ def test_optimizer_respects_the_budget(name):
     problem = GrokkingProblem(SPEC)
     budget = 250
     get_optimizer(name)(problem, budget, np.random.default_rng(0))
-    # Subspace methods advance a whole generation at a time, so they may stop a
-    # little short of the budget -- but never exceed it.
-    if name in SUBSPACE:
-        assert 0 < problem.state.evaluations <= budget
-    else:
-        assert problem.state.evaluations == budget
+    assert problem.state.evaluations == budget
 
 
 @pytest.mark.parametrize("name", BLACK_BOX)
@@ -92,11 +86,23 @@ def test_initial_point_modes_stay_in_bounds():
         assert np.all(x >= problem.bounds.lb) and np.all(x <= problem.bounds.ub)
 
 
-def test_default_benchmark_roster_drops_de_and_uniform_random_search():
+def test_default_roster_is_the_comparison():
     from gaab.optimizers import DEFAULT_BENCHMARK_OPTIMIZERS as roster
 
-    assert "de" not in roster
-    assert "random_search" not in roster  # the uniform floor is dropped
-    assert "local_random_search" in roster  # the (1+1) climber stays
-    assert {"adam", "lm_cma_es", "lm_ma_es", "sep_cma_es", "cma_es"} <= set(roster)
-    assert set(roster) <= set(OPTIMIZERS)
+    assert set(roster) == {"adam", "lbfgs", "cma_es"}
+
+
+@pytest.mark.parametrize("name", ["lbfgs", "bfgs"])
+def test_quasi_newton_converges_to_a_stationary_point(name):
+    problem = GrokkingProblem(SPEC)
+    x = get_optimizer(name)(problem, 20_000, np.random.default_rng(0))
+    assert problem.state.evaluations < 20_000
+    _, gradient = problem.objective.loss_and_grad(x)
+    assert np.abs(gradient).max() < 1e-5
+
+
+@pytest.mark.parametrize("name", ["lbfgs", "bfgs"])
+def test_quasi_newton_never_exceeds_the_budget(name):
+    problem = GrokkingProblem(SPEC)
+    get_optimizer(name)(problem, 25, np.random.default_rng(0))
+    assert problem.state.evaluations <= 25

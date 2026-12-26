@@ -1,4 +1,4 @@
-"""Aggregate figures: AOCC, ERT against dimension, and the screening overview."""
+"""Aggregate figures: AOCC, and ERT against dimension."""
 
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ def plot_aocc(runs, out_path: str):
         ax.grid(axis="y", visible=False)
 
     fig.suptitle(
-        "Anytime performance over the curated grokking suite",
+        "Anytime performance over the suite",
         x=0.01,
         ha="left",
         fontsize=12,
@@ -173,78 +173,6 @@ def plot_ert(ert_df, out_path: str, target: float | None = None):
     # legend has to fit inside the narrowed axes.
     ax.legend(ncol=2 if len(optimizers) > 4 else 1, loc="lower left")
     fig.tight_layout(rect=(0, 0, 0.78, 1))
-    fig.savefig(out_path, dpi=160)
-    plt.close(fig)
-    return out_path
-
-
-def plot_screening(summary, out_path: str):
-    """Why each candidate problem was kept or dropped, by verdict."""
-    import matplotlib.pyplot as plt
-
-    _style()
-    verdict_color = {
-        "grokking": "#1baf7a",
-        "early_generalization": "#eda100",
-        "no_generalization": "#2a78d6",
-        "no_memorization": "#eb6834",
-        "divergence": "#e34948",
-    }
-    counts = summary["modal_verdict"].value_counts()
-    order = [v for v in verdict_color if v in counts.index]
-
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.4))
-    ax = axes[0]
-    y = np.arange(len(order))
-    ax.barh(
-        y,
-        [counts[v] for v in order],
-        height=0.6,
-        color=[verdict_color[v] for v in order],
-    )
-    for yi, v in zip(y, order):
-        ax.annotate(
-            str(counts[v]),
-            xy=(counts[v], yi),
-            xytext=(4, 0),
-            textcoords="offset points",
-            va="center",
-            fontsize=8,
-            color=TEXT_SECONDARY,
-        )
-    ax.set_yticks(y, [v.replace("_", " ") for v in order], color=TEXT_PRIMARY)
-    ax.invert_yaxis()
-    ax.grid(axis="y", visible=False)
-    ax.set_xlabel("candidate problems")
-    ax.set_title("Screening verdicts", loc="left")
-
-    ax = axes[1]
-    for verdict in order:
-        sub = summary[summary["modal_verdict"] == verdict]
-        ax.scatter(
-            sub["reg_strength"],
-            sub["n_variables"],
-            s=34,
-            color=verdict_color[verdict],
-            edgecolor=SURFACE,
-            linewidth=0.8,
-            label=verdict.replace("_", " "),
-        )
-    ax.set_xscale("symlog", linthresh=0.1)
-    ax.set_xlabel("regularization strength (direct loss factor)")
-    ax.set_ylabel("search-space dimension")
-    ax.set_title("Where grokking lives in the family", loc="left")
-    ax.legend(ncol=2, fontsize=7.5)
-
-    fig.suptitle(
-        "Filtering the candidate family down to problems that actually grok",
-        x=0.01,
-        ha="left",
-        fontsize=12,
-        color=TEXT_PRIMARY,
-        weight="bold",
-    )
-    fig.tight_layout(rect=(0, 0, 1, 0.93))
     fig.savefig(out_path, dpi=160)
     plt.close(fig)
     return out_path

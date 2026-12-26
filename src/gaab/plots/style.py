@@ -28,10 +28,10 @@ OTHER = "#6f6e69"
 #: these, so a user's own method still gets a stable colour.
 SERIES_ORDER: tuple[str, ...] = (
     "adam",
-    "lm_cma_es",
-    "lm_ma_es",
-    "sep_cma_es",
+    "lbfgs",
     "cma_es",
+    "bfgs",
+    "pycma_es",
     "pso",
     "de",
     "local_random_search",

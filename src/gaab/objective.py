@@ -126,7 +126,7 @@ class GrokkingObjective:
         )
 
     def loss_and_grad(self, theta: np.ndarray) -> tuple[float, np.ndarray]:
-        """Objective and its exact gradient (used only by the screener)."""
+        """Objective and its exact gradient (used only by the gradient methods)."""
         d = self.data
         loss, grad = self.model.loss_and_grad(theta, d.train_a, d.train_b, d.train_y)
         if self.reg_strength:

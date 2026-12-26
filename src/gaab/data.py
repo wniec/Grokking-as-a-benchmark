@@ -42,7 +42,7 @@ OPS = {
 
 #: Primes small enough that the induced search space stays tractable for
 #: black-box optimizers.  ``p = 3`` is the floor: its table is only 9 pairs, so
-#: whether it groks is marginal (screening decides per configuration), but it is
+#: whether it groks is marginal (no shipped suite uses it), but it is
 #: allowed.  ``p = 2`` is excluded -- Z_2 addition is a single XOR bit with no
 #: room for a held-out split to mean anything.
 PRIMES: tuple[int, ...] = (3, 5, 7, 11, 13, 17, 19, 23)

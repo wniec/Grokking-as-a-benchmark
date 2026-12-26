@@ -1,7 +1,7 @@
-"""Process-pool helpers shared by the screener and the benchmark runner.
+"""Process-pool helpers for the benchmark runner and the landscape figures.
 
-Both jobs are embarrassingly parallel over independent runs, and both hit the
-same two traps: BLAS oversubscription, and worker processes that must not
+Both are embarrassingly parallel over independent jobs, and both hit the same
+two traps: BLAS oversubscription, and worker processes that must not
 inherit a half-initialized NumPy.
 """
 

@@ -9,15 +9,12 @@ dependencies = [
     "ioh>=0.3.14",
     "pandas>=2.0",
     "matplotlib>=3.7",
+    "scipy>=1.10",
 ]
 
 [project.optional-dependencies]
 cma = ["cma>=3.3"]
 ela = ["pflacco>=1.2", "scikit-learn>=1.2"]
-bench = ["nevergrad>=1.0"]
-# Local analysis of downloaded HPC data (scripts/analyze.py): reads CSVs + runs
-# the differentiable landscape probes. No bench-atlas needed on the laptop.
-analysis = ["scikit-learn>=1.2", "scipy>=1.10"]
 dev = ["pytest>=7.4", "ruff>=0.8"]
 
 [project.scripts]
@@ -33,9 +30,6 @@ packages = ["src/gaab"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
-markers = [
-    "slow: end-to-end runs that take tens of seconds (deselect with '-m \"not slow\"')",
-]
 
 [tool.ruff]
 line-length = 100
@@ -62,13 +56,6 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["B018"]
-
-[tool.ruff.lint.flake8-bugbear]
-# Frozen settings dataclasses are safe as argument defaults.
-extend-immutable-calls = [
-    "gaab.screening.AdamSettings",
-    "gaab.globalmin.records.GateSettings",
-]
 
 [tool.ruff.lint.isort]
 known-first-party = ["gaab"]

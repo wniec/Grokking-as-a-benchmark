@@ -6,24 +6,22 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=48
 #SBATCH --mem=64G
-#SBATCH --time=02:00:00               # the pilot should need minutes; generous margin
+#SBATCH --time=08:00:00               # expect 2-3 h; Adam is most of it
 #SBATCH --output=hpc/logs/%x_%j.out
 #SBATCH --error=hpc/logs/%x_%j.err
 #
-# Build the lambda suite and run the pilot on it, from the repo root:
+# CMA-ES vs L-BFGS vs Adam over the lambda sweep, from the repo root:
 #
 #     sbatch hpc/lambda_suite.slurm
 #
-#   1) suite    suites/lambda_v1.json: 9 full-rank networks x 6 lambdas (0 ... 2),
-#               3 instances each. Nothing is screened out.
-#   2) run      each optimizer, from the network's own init, no box
-#   3) report   by_lambda.csv, per_problem.csv and runs.csv in OUT_DIR
+#   1) suite    the confirmation suite: 12 networks x 6 lambdas (0 ... 2), 3 train/test
+#               splits each; no network or split was used in the exploratory runs
+#   2) run      each optimizer from the network's own init, no box, 3 starts per split.
+#               CMA-ES and L-BFGS get 300k evaluations, Adam 1M steps
+#   3) report   by_lambda.csv, per_problem.csv, main_test.csv and runs.csv in OUT_DIR
 #
-# The pilot uses one network per prime (e2_h8). For the whole suite:
-#
-#     PROBLEMS=all OUT_DIR=results/lambda_full sbatch hpc/lambda_suite.slurm
-#
-# Nothing here approximates: full-rank weights, full-covariance CMA-ES, dense BFGS.
+# The main test, fixed in advance: final test accuracy of CMA-ES vs Adam at
+# lambda = 0.5 and 1, paired over the 12 networks (scripts/lambda_report.py).
 #
 # Resuming: an optimizer whose runs.csv is already in OUT_DIR is skipped, so resubmit
 # the same command after a timeout. Use a NEW OUT_DIR whenever you change a setting.
@@ -43,33 +41,29 @@ JOBS="${SLURM_CPUS_PER_TASK:-48}"
 export SRUN_CPUS_PER_TASK="$JOBS"     # recent Slurm: srun does not inherit --cpus-per-task
 
 # --- knobs (override via environment) ---------------------------------------
-OUT_DIR="${OUT_DIR:-results/lambda_v1}"
-SUITE="${SUITE:-suites/lambda_v1.json}"
-PROBLEMS="${PROBLEMS:-_e2_h8_}"       # substrings of problem names, or "all"
-OPTIMIZERS="${OPTIMIZERS:-adam bfgs cma_es}"
-BUDGET="${BUDGET:-60000}"             # evaluations per run (Adam: steps)
-REPS="${REPS:-3}"                     # starting points per instance
+PRESET="${PRESET:-lambda_confirm}"    # or "lambda", the exploratory suite
+OUT_DIR="${OUT_DIR:-results/$PRESET}"
+OPTIMIZERS="${OPTIMIZERS:-lbfgs cma_es adam}"
+BUDGET="${BUDGET:-300000}"            # evaluations per run
+ADAM_BUDGET="${ADAM_BUDGET:-1000000}" # Adam steps per run
+REPS="${REPS:-3}"                     # starting points per split
 
-[[ "$PROBLEMS" == all ]] && FILTER="" || FILTER="--problems $PROBLEMS"
 mkdir -p "$OUT_DIR/runs"
+SUITE="$OUT_DIR/suite.json"
 echo "host=$(hostname) cpus=${JOBS} out=${OUT_DIR} started=$(date -Is)"
-echo "suite=${SUITE} problems=${PROBLEMS} optimizers=${OPTIMIZERS} budget=${BUDGET} reps=${REPS}"
+echo "preset=${PRESET} optimizers=${OPTIMIZERS} budget=${BUDGET} adam=${ADAM_BUDGET} reps=${REPS}"
 
 # --- 1) build the suite -----------------------------------------------------
 echo "=== 1/3 suite   $(date -Is)"
-if [[ -s "$SUITE" ]]; then
-    echo "found $SUITE"
-else
-    "$PY" - "$SUITE" <<'PYEOF'
+"$PY" - "$PRESET" "$SUITE" <<'PYEOF'
 import sys
 
 from gaab.suite import candidate_suite
 
-suite = candidate_suite("lambda")
-suite.save(sys.argv[1])
-print(f"wrote {len(suite.specs)} problems ({len(suite)} instances) -> {sys.argv[1]}")
+suite = candidate_suite(sys.argv[1])
+suite.save(sys.argv[2])
+print(f"wrote {len(suite.specs)} problems ({len(suite)} instances) -> {sys.argv[2]}")
 PYEOF
-fi
 
 # --- 2) run the optimizers --------------------------------------------------
 echo "=== 2/3 run     $(date -Is)"
@@ -78,11 +72,11 @@ for opt in $OPTIMIZERS; do
         echo "found $OUT_DIR/runs/$opt/runs.csv, skipping"
         continue
     fi
-    echo "--- $opt  $(date -Is)"
-    # shellcheck disable=SC2086  # FILTER is deliberately word-split
+    budget="$BUDGET"
+    [[ "$opt" == adam ]] && budget="$ADAM_BUDGET"
+    echo "--- $opt  budget=$budget  $(date -Is)"
     srun "$PY" -m gaab.cli run \
-        --suite "$SUITE" $FILTER \
-        --optimizer "$opt" --budget "$BUDGET" --reps "$REPS" \
+        --suite "$SUITE" --optimizer "$opt" --budget "$budget" --reps "$REPS" \
         --jobs "$JOBS" --output-dir "$OUT_DIR/runs/$opt"
 done
 

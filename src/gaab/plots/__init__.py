@@ -24,7 +24,7 @@ import os
 
 from gaab.plots.curves import plot_convergence, plot_ecdf, plot_generalization, plot_grokking_gap
 from gaab.plots.style import MARKERS, OTHER, PALETTE, SERIES_ORDER, color_map, marker_map
-from gaab.plots.summary import plot_aocc, plot_ert, plot_screening
+from gaab.plots.summary import plot_aocc, plot_ert
 
 
 def make_all(
@@ -32,7 +32,6 @@ def make_all(
     curves,
     ert_df,
     out_dir: str,
-    screening_summary=None,
     ert_target: float | None = None,
 ) -> list[str]:
     """Render every figure into ``out_dir``; returns the paths written."""
@@ -46,8 +45,6 @@ def make_all(
     ]
     if ert_df is not None and len(ert_df):
         paths.append(plot_ert(ert_df, os.path.join(out_dir, "ert.png"), target=ert_target))
-    if screening_summary is not None and len(screening_summary):
-        paths.append(plot_screening(screening_summary, os.path.join(out_dir, "screening.png")))
     return paths
 
 
@@ -65,5 +62,4 @@ __all__ = [
     "plot_ert",
     "plot_generalization",
     "plot_grokking_gap",
-    "plot_screening",
 ]

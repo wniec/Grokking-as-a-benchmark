@@ -13,7 +13,7 @@ benchmark can present a problem of an arbitrary dimensionality while the
 underlying grokking task is unchanged.
 
 The reparameterization is exact and cheap: the gradient pulls back as
-``grad_z = P^T grad_theta`` (one extra mat-vec), so screening, the analytic
+``grad_z = P^T grad_theta`` (one extra mat-vec), so gradient methods, the analytic
 landscape tools, and the IOH wrapper all apply through it without change.
 """
 

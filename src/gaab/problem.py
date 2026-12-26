@@ -56,9 +56,9 @@ class GrokkingProblem(ioh.problem.RealSingleObjective):
     (see :attr:`unconstrained`).  Where a search or a landscape sample needs a
     region, the region of interest is the network's initialization
     distribution ``N(0, diag(init_std()**2))`` -- as COCO treats BBOB as
-    unconstrained with ``[-5, 5]`` as its region of interest.  Every curated
-    spec has ``reg_strength > 0``, so ``f`` is coercive and the global minimum
-    is finite: ``||theta*||^2 <= n * log(p) / reg_strength``.
+    unconstrained with ``[-5, 5]`` as its region of interest.  With
+    ``reg_strength > 0``, ``f`` is coercive and the global minimum is finite:
+    ``||theta*||^2 <= n * log(p) / reg_strength``.
     """
 
     #: Read by :class:`gaab.optimizers.base._BudgetedProblem`: do not clip.
@@ -233,11 +233,9 @@ for _name in GrokkingProblem.WATCHED:
 class GrokkingSuite:
     """An iterable collection of problems, in the spirit of ``ioh.suite``.
 
-    Instances may be curated *per spec*: screening finds that a landscape often
-    groks under some train/test splits and not others, and a suite is more
-    useful if it keeps the splits that grok rather than dropping the whole
-    configuration.  ``spec_instances`` holds those exceptions; anything not
-    listed falls back to the suite-wide ``instances``.
+    ``spec_instances`` gives individual specs their own instances; anything not
+    listed uses the suite-wide ``instances``.  The old screened suites in
+    ``suites/`` rely on it.
     """
 
     def __init__(

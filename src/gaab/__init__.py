@@ -5,8 +5,8 @@ is the weights of a small neural network learning ``a + b = c (mod p)``.  What
 makes them unusual as benchmark functions is that every problem carries a
 second, hidden axis -- generalization to held-out pairs -- that no optimizer is
 allowed to optimize, and that on these landscapes arrives long after the
-training loss has been driven down.  Only problems where that delayed
-transition is achievable are kept in the suite.
+training loss has been driven down.  Nothing is screened: whether an
+optimizer groks, and at which regularization, is what the suite measures.
 
 Quick start::
 

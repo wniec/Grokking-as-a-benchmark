@@ -1,4 +1,4 @@
-"""Baselines and population methods: random search, (1+1)-ES, PSO, DE, NES, Adam."""
+"""Baselines and population methods: random search, (1+1)-ES, PSO, DE, Adam, (L-)BFGS."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ import numpy as np
 from gaab.optimizers.base import (
     _BudgetedProblem,
     _finish,
-    default_sigma0,
     initial_point,
 )
 
@@ -173,9 +172,8 @@ def adam(
 ) -> np.ndarray:
     """Gradient-based reference. NOT a black-box method -- reported separately.
 
-    It spends one "evaluation" per step so its curve is directly comparable on
-    the same x-axis, and it is the ceiling the black-box methods are measured
-    against: on these landscapes it is the only method that reliably groks.
+    It spends one "evaluation" per step, so its curve shares the x-axis of the
+    black-box methods -- but each of its steps also sees a gradient.
     """
     if not hasattr(problem, "objective"):
         raise TypeError("adam needs a GrokkingProblem (it uses analytic gradients).")
@@ -202,21 +200,17 @@ def adam(
     return _finish(f, x)
 
 
-def bfgs(problem, budget: int, rng: np.random.Generator, x0=None, **kw) -> np.ndarray:
-    """Dense BFGS (scipy): the full n x n inverse Hessian, no limited memory.
+def _quasi_newton(method: str, problem, budget: int, rng, x0, kw) -> np.ndarray:
+    """One scipy quasi-Newton trajectory; one evaluation is one loss-and-gradient call.
 
-    Gradient-based, like ``adam``: one evaluation is one loss-and-gradient call.
-    A single trajectory from ``x0``.  When scipy stops (converged, or its line
-    search fails) the Hessian is reset and it continues from the best point; it
-    ends once that brings no progress, usually well before the budget is spent.
+    When scipy stops (converged, or its line search fails) the Hessian memory is
+    reset and it continues from the best point; it ends once that brings no
+    progress, usually well before the budget is spent.
     """
-    try:
-        from scipy.optimize import minimize
-    except ImportError as exc:  # pragma: no cover - optional dependency
-        raise ImportError("bfgs requires the optional `scipy` package.") from exc
+    from scipy.optimize import minimize
 
     if not hasattr(problem, "objective"):
-        raise TypeError("bfgs needs a GrokkingProblem (it uses analytic gradients).")
+        raise TypeError(f"{method} needs a GrokkingProblem (it uses analytic gradients).")
     f = _BudgetedProblem(problem, budget)
     start = (
         initial_point(problem, rng, kw.get("x0_mode", "init"))
@@ -230,11 +224,13 @@ def bfgs(problem, budget: int, rng: np.random.Generator, x0=None, **kw) -> np.nd
         return y, np.nan_to_num(g, nan=0.0, posinf=0.0, neginf=0.0)
 
     options = {"gtol": 1e-12, "maxiter": budget}
+    if method == "L-BFGS-B":
+        options |= {"ftol": 0.0, "maxfun": budget}
     try:
         previous, x = np.inf, start
         while f.remaining > 0:
             with np.errstate(all="ignore"):
-                minimize(value_and_grad, x, jac=True, method="BFGS", options=options)
+                minimize(value_and_grad, x, jac=True, method=method, options=options)
             if f.best_x is None or not f.best_y < previous * (1.0 - 1e-9):
                 break
             previous, x = f.best_y, f.best_x
@@ -243,55 +239,11 @@ def bfgs(problem, budget: int, rng: np.random.Generator, x0=None, **kw) -> np.nd
     return _finish(f, start)
 
 
-def separable_nes(
-    problem,
-    budget: int,
-    rng: np.random.Generator,
-    x0=None,
-    sigma0: float | None = None,
-    popsize: int | None = None,
-    **kw,
-) -> np.ndarray:
-    """Separable Natural Evolution Strategy (Wierstra et al., 2014).
+def lbfgs(problem, budget: int, rng: np.random.Generator, x0=None, **kw) -> np.ndarray:
+    """L-BFGS (scipy's L-BFGS-B, no bounds): gradient-based, limited memory."""
+    return _quasi_newton("L-BFGS-B", problem, budget, rng, x0, kw)
 
-    A different family from CMA/MA-ES: it follows the *natural gradient* of the
-    expected fitness under a Gaussian with a per-coordinate standard deviation.
-    The separable (diagonal) parameterization makes every step O(n), so like
-    ``sep_cma_es`` it is a large-scale method -- but it cannot represent
-    correlations, which is exactly the axis this benchmark's rugged landscapes
-    probe.
-    """
-    f = _BudgetedProblem(problem, budget)
-    n = problem.meta_data.n_variables
-    mean = (
-        initial_point(problem, rng, kw.get("x0_mode", "init"))
-        if x0 is None
-        else np.asarray(x0, float).copy()
-    )
-    sigma = float(sigma0 if sigma0 is not None else default_sigma0(mean)) * np.ones(n)
 
-    lam = int(popsize or 4 + math.floor(3 * math.log(n)))
-    eta_mean = 1.0
-    eta_sigma = (3.0 + math.log(n)) / (5.0 * math.sqrt(n))
-
-    # Fitness shaping: rank-based utilities that sum to zero (Wierstra 2014).
-    ranks = np.arange(1, lam + 1)
-    raw = np.maximum(0.0, math.log(lam / 2.0 + 1.0) - np.log(ranks))
-    utilities = raw / raw.sum() - 1.0 / lam
-
-    try:
-        while f.remaining > 0:
-            noise = rng.standard_normal((lam, n))
-            fitness = f.batch(mean + sigma * noise)
-
-            util = np.empty(lam)
-            util[np.argsort(fitness)] = utilities  # best-ranked gets highest utility
-
-            grad_mean = util @ noise
-            grad_sigma = util @ (noise * noise - 1.0)
-            mean = mean + eta_mean * sigma * grad_mean
-            sigma = sigma * np.exp(0.5 * eta_sigma * grad_sigma)
-            sigma = np.clip(sigma, 1e-16, 1e4)
-    except _BudgetedProblem.Exhausted:
-        pass
-    return _finish(f, mean)
+def bfgs(problem, budget: int, rng: np.random.Generator, x0=None, **kw) -> np.ndarray:
+    """BFGS (scipy): gradient-based, with the dense inverse Hessian."""
+    return _quasi_newton("BFGS", problem, budget, rng, x0, kw)

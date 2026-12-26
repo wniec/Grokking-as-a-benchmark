@@ -16,14 +16,14 @@ natural bottleneck of a matrix makes it grow instead (``(m + n) * r`` vs
 a hard bottleneck: the Fourier solution only needs a handful of frequencies, so
 a few directions out of ``2 * embed_dim`` carry it.  ``W2`` does not -- it is
 the readout onto ``p`` classes, and squeezing it through ``r < p`` directions
-caps how many classes can be told apart, which is why screening rejects almost
-every ``W2``-factorized configuration as ``no_generalization``.  Hence the
+caps how many classes can be told apart, so ``W2``-factorized networks almost never
+generalize.  Hence the
 default ``rank_targets = ("W1",)``.
 
 Everything is NumPy and works on flat parameter vectors, because that is what a
 continuous black-box optimizer hands us.  Analytic gradients are provided too:
 they are not used by the benchmark objective, only by the gradient-based
-reference optimizer that decides which problems grok (see ``screening.py``).
+optimizers.
 """
 
 from __future__ import annotations

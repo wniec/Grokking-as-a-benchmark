@@ -177,8 +177,8 @@ def run_suite(
     os.makedirs(output_dir, exist_ok=True)
 
     def instances_for(spec: ProblemSpec) -> list[int]:
-        # An explicit --instances overrides the suite's curation; otherwise the
-        # per-spec instance list chosen by screening wins.
+        # An explicit --instances overrides the suite; otherwise a per-spec
+        # instance list, if the suite has one, wins.
         if config.instances is not None:
             return list(config.instances)
         return list(suite.instances_for(spec))

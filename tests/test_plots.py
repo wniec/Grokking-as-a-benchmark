@@ -104,20 +104,6 @@ def test_ert_figure_marks_unreached_targets(tmp_path):
     assert out.exists()
 
 
-def test_screening_figure(tmp_path):
-    summary = pd.DataFrame(
-        {
-            "problem": ["a", "b", "c"],
-            "modal_verdict": ["grokking", "no_generalization", "no_memorization"],
-            "n_variables": [100, 200, 300],
-            "reg_strength": [0.5, 0.0, 10.0],
-        }
-    )
-    out = tmp_path / "screening.png"
-    assert plots.plot_screening(summary, str(out)) == str(out)
-    assert out.exists()
-
-
 def test_make_all_renders_the_whole_set(tmp_path):
     from gaab.analysis import ert_table
 
@@ -140,15 +126,15 @@ def test_series_order_gives_hues_to_the_compared_methods():
         "de",
         "pso",
         "cma_es",
-        "sep_cma_es",
-        "lm_cma_es",
-        "lm_ma_es",
+        "pycma_es",
+        "lbfgs",
+        "bfgs",
         "local_random_search",
     ]
     mapping = plots.color_map(names)
     # Nine series, eight hues: the trivial floor is the one that goes grey.
     assert mapping["random_search"] == plots.OTHER
-    for name in ("adam", "lm_cma_es", "lm_ma_es", "sep_cma_es", "cma_es"):
+    for name in ("adam", "lbfgs", "cma_es", "bfgs"):
         assert mapping[name] in plots.PALETTE
     assert len({mapping[n] for n in names}) == len(names)
 

@@ -11,9 +11,14 @@ Reads ``<results>/runs/<optimizer>/runs.csv`` (written by
 Objectives are only ever compared within one problem instance, because lambda is
 part of the objective.  The outcomes are read off the incumbent (lowest-f point so
 far): ``fits`` = it reached 99% train accuracy, ``generalizes`` = it reached 95%
-test accuracy, at any time in the run; ``groks`` = the latter at least twice as late.
+test accuracy, at any time in the run; ``groks`` = the latter at least twice as late.  Optimizers
+may have different budgets (Adam runs longer), so only final results are compared.
 
-    python scripts/lambda_report.py results/lambda_v1
+It then runs the main test, fixed before the confirmation run: is final test accuracy
+at lambda = 0.5 and 1 higher for CMA-ES than for Adam?  Runs are averaged per network
+(p and shape), and the per-network differences get an exact two-sided sign-flip test.
+
+    python scripts/lambda_report.py results/lambda_confirm
 """
 
 from __future__ import annotations
@@ -21,6 +26,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 INSTANCE = ["problem", "instance"]
@@ -46,12 +52,12 @@ def by_lambda(runs: pd.DataFrame) -> pd.DataFrame:
     keys = ["reg_strength", "optimizer"]
     table = runs.groupby(keys).agg(
         runs=("fits", "size"),
+        budget=("budget", "max"),
         fits=("fits", "mean"),
         generalizes=("generalizes", "mean"),
         groks=("grokked", "mean"),
         final_train_accuracy=("final_train_accuracy", "mean"),
         final_test_accuracy=("final_test_accuracy", "mean"),
-        aocc_test_accuracy=("aocc_test_accuracy", "mean"),
     )
     table["rank_objective"] = med.groupby(keys)["rank_objective"].mean()
     return table.reset_index()
@@ -85,10 +91,40 @@ def missed_by(table: pd.DataFrame, reference: str) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def sign_flip_p(differences: np.ndarray) -> float:
+    """Exact two-sided sign-flip p-value for a zero mean difference."""
+    d = np.asarray(differences, dtype=float)
+    signs = 1 - 2 * ((np.arange(2 ** len(d))[:, None] >> np.arange(len(d))) & 1)
+    means = np.abs(signs @ d)
+    return float(np.mean(means >= abs(d.sum()) - 1e-12))
+
+
+def compare(runs: pd.DataFrame, lambdas: list[float], optimizer: str) -> pd.DataFrame:
+    """``optimizer`` minus every other one: final test accuracy, paired by network."""
+    sub = runs[runs["reg_strength"].isin(lambdas)]
+    network = sub["problem"].str.replace(r"_reg[^_]+", "", regex=True).rename("network")
+    table = sub.groupby([network, "optimizer"])["final_test_accuracy"].mean().unstack()
+    rows = []
+    for other in table.columns.drop(optimizer):
+        d = (table[optimizer] - table[other]).to_numpy()
+        rows.append(
+            {
+                "comparison": f"{optimizer} - {other}",
+                "mean_difference": d.mean(),
+                "networks_better": int((d > 1e-12).sum()),
+                "networks_worse": int((d < -1e-12).sum()),
+                "networks": len(d),
+                "p": sign_flip_p(d),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("results", type=Path, help="OUT_DIR of hpc/lambda_suite.slurm")
     parser.add_argument("--reference", default="adam", help="whose misses to count")
+    parser.add_argument("--test-lambdas", type=float, nargs="+", default=[0.5, 1.0])
     args = parser.parse_args()
 
     runs = load_runs(args.results)
@@ -102,6 +138,12 @@ def main() -> None:
     if args.reference in set(runs["optimizer"]):
         print(f"\nProblem instances {args.reference} misses:")
         print(missed_by(problems, args.reference).to_string(index=False))
+    if {"adam", "cma_es"} <= set(runs["optimizer"]):
+        tests = compare(runs, args.test_lambdas, "cma_es")
+        tests.to_csv(args.results / "main_test.csv", index=False)
+        print(f"\nFinal test accuracy at lambda in {args.test_lambdas}")
+        print("(the main test is cma_es - adam; any other row is secondary):")
+        print(tests.round(4).to_string(index=False))
 
 
 if __name__ == "__main__":
